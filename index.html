@@ -5,1905 +5,1231 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ESP32 Circuit Simulator</title>
 <style>
-  :root {
-    --bg: #0d1117;
-    --surface: #161b22;
-    --surface2: #1c2128;
-    --surface3: #21262d;
-    --border: #30363d;
-    --border2: #484f58;
-    --text: #e6edf3;
-    --text2: #7d8590;
-    --text3: #444c56;
-    --accent: #2ea043;
-    --accent2: #238636;
-    --blue: #1f6feb;
-    --blue2: #388bfd;
-    --orange: #e67e22;
-    --red: #f85149;
-    --yellow: #d29922;
-    --purple: #8957e5;
-    --teal: #3fb950;
-    --pin-h: 18px;
-    --pin-gap: 2px;
+  :root{
+    --bg:#0b0e14; --panel:#11161f; --panel2:#161c27; --line:#222b39;
+    --text:#e6edf3; --text2:#9aa7b8; --text3:#5d6b7e;
+    --accent:#3b9eff; --accent2:#1f6feb; --good:#3fb950; --warn:#e3b341; --bad:#f85149;
+    --serial:#1eff7a;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--text); font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 12px; overflow: hidden; }
-
-  #app { display: flex; height: 100vh; flex-direction: column; }
-
-  /* TOOLBAR */
-  #toolbar {
-    display: flex; align-items: center; gap: 8px;
-    padding: 6px 12px; background: var(--surface); border-bottom: 1px solid var(--border);
-    z-index: 100; flex-shrink: 0;
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--text); overflow:hidden; user-select:none;
+    -webkit-font-smoothing:antialiased;
   }
-  #toolbar h1 { font-size: 13px; font-weight: 700; color: var(--text); letter-spacing: 0.5px; margin-right: 8px; }
-  #toolbar h1 span { color: var(--accent); }
-  .tb-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
-  .tb-btn {
-    display: flex; align-items: center; gap: 5px;
-    padding: 4px 10px; border-radius: 5px; border: 1px solid var(--border);
-    background: var(--surface2); color: var(--text); cursor: pointer; font-size: 11px;
-    font-family: inherit; transition: all 0.15s;
+  #app{display:flex; flex-direction:column; height:100vh;}
+
+  /* ---------- Toolbar ---------- */
+  #toolbar{
+    height:48px; flex:0 0 48px; display:flex; align-items:center; gap:8px; padding:0 14px;
+    background:linear-gradient(180deg,#19212e,#10151d); border-bottom:1px solid var(--line);
+    box-shadow:0 2px 8px rgba(0,0,0,.4); z-index:30;
   }
-  .tb-btn:hover { border-color: var(--border2); background: var(--surface3); }
-  .tb-btn.active { border-color: var(--accent); color: var(--accent); }
-  .tb-btn.danger { border-color: #f85149; color: #f85149; }
-  .tb-btn.run { background: var(--accent2); border-color: var(--accent); color: #fff; }
-  .tb-btn.run:hover { background: var(--accent); }
-  .tb-btn.run.stop { background: #b91c1c; border-color: var(--red); }
-  .tb-btn.run.stop:hover { background: var(--red); }
-  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); }
-  .status-dot.on { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
-  #status-label { font-size: 11px; color: var(--text2); }
-  .spacer { flex: 1; }
-
-  /* MAIN LAYOUT */
-  #main { display: flex; flex: 1; overflow: hidden; }
-
-  /* COMPONENT PANEL */
-  #comp-panel {
-    width: 200px; background: var(--surface); border-right: 1px solid var(--border);
-    display: flex; flex-direction: column; flex-shrink: 0; overflow: hidden;
+  .brand{display:flex; align-items:center; gap:9px; font-weight:700; letter-spacing:.3px; margin-right:8px;}
+  .brand .chip{width:22px;height:22px;border-radius:5px;background:linear-gradient(135deg,#cfd6df,#7f8a99);
+    box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 1px 3px rgba(0,0,0,.5); position:relative;}
+  .brand .chip:after{content:"";position:absolute;inset:5px;border-radius:2px;background:#0e1620;}
+  .brand small{color:var(--text2); font-weight:500; font-size:11px;}
+  .sep{width:1px;height:26px;background:var(--line);margin:0 4px;}
+  .tb-btn{
+    background:linear-gradient(180deg,#222c3b,#1a222e); color:var(--text); border:1px solid var(--line);
+    border-radius:7px; padding:7px 12px; font-size:12.5px; cursor:pointer; display:flex; align-items:center; gap:6px;
+    transition:.12s; white-space:nowrap;
   }
-  #comp-panel h3 { padding: 10px 12px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text3); border-bottom: 1px solid var(--border); }
-  #comp-list { overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
-  .comp-item {
-    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
-    border: 1px solid var(--border); border-radius: 6px; cursor: grab;
-    background: var(--surface2); transition: all 0.15s; user-select: none;
+  .tb-btn:hover{border-color:#3a4a60; background:linear-gradient(180deg,#283446,#1e2734);}
+  .tb-btn.active{border-color:var(--accent); color:#cfe6ff; box-shadow:0 0 0 1px rgba(59,158,255,.4) inset;}
+  .tb-btn.run{background:linear-gradient(180deg,#2ea043,#1f7a32); border-color:#2a8a3c; color:#fff; font-weight:600;}
+  .tb-btn.run.on{background:linear-gradient(180deg,#f0883e,#c4621f); border-color:#c4621f;}
+  .tb-btn.flash{background:linear-gradient(180deg,#3b9eff,#1f6feb); border-color:#1f6feb; color:#fff; font-weight:600;}
+  .spacer{flex:1;}
+  .status{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text2); padding:0 6px;}
+  .dot{width:9px;height:9px;border-radius:50%;background:#444;}
+  .dot.on{background:var(--good); box-shadow:0 0 8px var(--good);}
+
+  /* ---------- Middle ---------- */
+  #middle{flex:1; display:flex; min-height:0;}
+  .panel-title{font-size:10.5px; letter-spacing:1.2px; text-transform:uppercase; color:var(--text3);
+    padding:11px 13px 7px; font-weight:700;}
+
+  /* Palette */
+  #palette{width:200px; flex:0 0 200px; background:var(--panel); border-right:1px solid var(--line);
+    display:flex; flex-direction:column; min-height:0;}
+  #palette-list{overflow-y:auto; padding:4px 9px 16px; flex:1;}
+  .pal-item{
+    background:linear-gradient(180deg,#19212e,#141a24); border:1px solid var(--line); border-radius:9px;
+    padding:8px; margin-bottom:8px; display:flex; align-items:center; gap:10px; cursor:grab; transition:.12s;
   }
-  .comp-item:hover { border-color: var(--blue); background: var(--surface3); }
-  .comp-item:active { cursor: grabbing; }
-  .comp-icon { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .comp-info h4 { font-size: 11px; font-weight: 600; color: var(--text); }
-  .comp-info p { font-size: 10px; color: var(--text2); margin-top: 1px; }
+  .pal-item:hover{border-color:#3a4a60; transform:translateY(-1px); box-shadow:0 4px 12px rgba(0,0,0,.35);}
+  .pal-item:active{cursor:grabbing;}
+  .pal-thumb{width:54px;height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 40% 35%,#1d2735,#0e131b); border-radius:7px; border:1px solid #0a0e14;}
+  .pal-thumb svg{display:block;}
+  .pal-meta b{font-size:12.5px; display:block; color:var(--text);}
+  .pal-meta span{font-size:10.5px; color:var(--text3);}
 
-  /* CANVAS */
-  #canvas-wrap { flex: 1; position: relative; overflow: hidden; background: var(--bg); }
-  #canvas-wrap svg#grid { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
-  #canvas-svg { position: absolute; top: 0; left: 0; cursor: crosshair; }
+  /* Canvas */
+  #canvas-area{flex:1; position:relative; min-width:0; overflow:hidden;
+    background:radial-gradient(circle at 50% 30%,#0f1620,#070a0f 80%);}
+  #canvas-svg{position:absolute; inset:0; width:100%; height:100%;}
+  #hint{position:absolute; left:14px; bottom:12px; font-size:11.5px; color:var(--text3);
+    background:rgba(10,14,20,.7); border:1px solid var(--line); padding:6px 10px; border-radius:7px;
+    pointer-events:none;}
+  .pin{cursor:crosshair;}
+  .pin:hover{stroke:#fff; stroke-width:2; fill:rgba(120,200,255,.25);}
+  .comp-g.selected .selbox{display:block;}
+  .selbox{display:none;}
 
-  /* PROPERTIES PANEL */
-  #props-panel {
-    width: 220px; background: var(--surface); border-left: 1px solid var(--border);
-    display: flex; flex-direction: column; flex-shrink: 0;
-  }
-  #props-panel h3 { padding: 10px 12px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text3); border-bottom: 1px solid var(--border); }
-  #props-content { padding: 10px 12px; overflow-y: auto; flex: 1; }
-  .prop-row { margin-bottom: 10px; }
-  .prop-row label { display: block; font-size: 10px; color: var(--text2); margin-bottom: 3px; }
-  .prop-row input, .prop-row select {
-    width: 100%; padding: 4px 7px; background: var(--surface2); border: 1px solid var(--border);
-    border-radius: 4px; color: var(--text); font-family: inherit; font-size: 11px;
-  }
-  .prop-row input:focus, .prop-row select:focus { outline: none; border-color: var(--blue2); }
-  .prop-sep { height: 1px; background: var(--border); margin: 8px 0; }
-  .sim-readout { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; }
-  .sim-readout h4 { font-size: 10px; color: var(--text3); margin-bottom: 4px; }
-  .sim-value { font-size: 18px; font-weight: 700; color: var(--accent); font-family: monospace; }
-  .sim-unit { font-size: 10px; color: var(--text2); margin-left: 3px; }
-  #serial-monitor { margin-top: 8px; }
-  #serial-monitor h4 { font-size: 10px; color: var(--text3); margin-bottom: 4px; }
-  #serial-out {
-    background: #000; border: 1px solid var(--border); border-radius: 4px; padding: 6px;
-    height: 120px; overflow-y: auto; font-size: 10px; color: #00ff88; line-height: 1.6;
-    font-family: 'JetBrains Mono', monospace;
-  }
+  /* Inspector */
+  #inspector{width:240px; flex:0 0 240px; background:var(--panel); border-left:1px solid var(--line);
+    display:flex; flex-direction:column; min-height:0; overflow-y:auto;}
+  .insp-sec{border-bottom:1px solid var(--line); padding-bottom:10px;}
+  .prop-row{display:flex; align-items:center; justify-content:space-between; padding:5px 13px; font-size:12px; gap:8px;}
+  .prop-row label{color:var(--text2);}
+  .prop-row select,.prop-row input[type=color]{background:var(--panel2); color:var(--text);
+    border:1px solid var(--line); border-radius:6px; padding:4px 6px; font-size:12px;}
+  .prop-row input[type=color]{padding:1px; width:36px; height:24px; cursor:pointer;}
+  .mini-btn{background:var(--panel2); border:1px solid var(--line); color:var(--text2); border-radius:6px;
+    padding:5px 9px; font-size:11.5px; cursor:pointer;}
+  .mini-btn:hover{border-color:#3a4a60; color:var(--text);}
+  .mini-btn.danger:hover{border-color:var(--bad); color:#ffb4ad;}
+  .readout{display:flex; justify-content:space-between; padding:5px 13px; font-size:12px;}
+  .readout .v{font-family:"SF Mono",Menlo,Consolas,monospace; color:var(--accent);}
+  #empty-msg{color:var(--text3); font-size:11.5px; padding:8px 13px; line-height:1.6;}
+  #serial-wrap{flex:1; display:flex; flex-direction:column; min-height:150px;}
+  #serial{flex:1; background:#05080a; border:1px solid var(--line); border-radius:7px; margin:0 11px 11px;
+    overflow-y:auto; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:11px; color:var(--serial);
+    padding:8px 9px; line-height:1.55; white-space:pre-wrap; word-break:break-word;}
+  #serial .sys{color:#6fb3ff;} #serial .warn{color:var(--warn);} #serial .dim{color:#3a7a55;}
+  .serial-bar{display:flex; align-items:center; gap:6px; padding:6px 11px;}
+  .serial-bar .mini-btn{font-size:11px; padding:3px 7px;}
 
-  /* ESP32 Chip */
-  .esp32-chip { cursor: move; }
-  .esp32-body { fill: url(#pcbGrad); stroke: #1a3a1a; stroke-width: 1.5; }
-  .esp32-module { fill: url(#moduleGrad); stroke: #4a9960; stroke-width: 1; }
-  .esp32-label { fill: #e6edf3; font-size: 9px; font-family: monospace; font-weight: 600; }
-  .esp32-logo { fill: #5fb970; font-size: 8px; font-family: monospace; }
-  .pin-pad { fill: url(#pinGrad); stroke: #b8860b; stroke-width: 0.8; cursor: crosshair; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.5)); }
-  .pin-pad:hover { fill: #ffd700; stroke: #ffa000; filter: drop-shadow(0 0 4px #ffd700); }
-  .pin-pad.connected { fill: url(#pinConnGrad); stroke: #1a6b2a; }
-  .pin-pad.highlighted { fill: url(#pinHighGrad); stroke: #388bfd; }
-  .pin-label { fill: #8da0b0; font-size: 7px; font-family: monospace; dominant-baseline: middle; }
-  .pin-label.power { fill: #ff6060; }
-  .pin-label.gnd { fill: #666; }
-  .pin-label.io { fill: #8da0b0; }
+  /* ---------- Code panel ---------- */
+  #code-panel{height:172px; flex:0 0 172px; background:#0a0d12; border-top:1px solid var(--line);
+    display:flex; flex-direction:column; position:relative; min-height:90px;}
+  #code-resizer{position:absolute; top:-3px; left:0; right:0; height:6px; cursor:ns-resize; z-index:10;}
+  #code-resizer:hover{background:rgba(59,158,255,.25);}
+  #code-head{height:34px; flex:0 0 34px; display:flex; align-items:center; gap:9px; padding:0 12px;
+    background:linear-gradient(180deg,#141a24,#0d1219); border-bottom:1px solid var(--line);}
+  #code-head .file{font-size:12px; color:var(--text2); font-family:"SF Mono",Menlo,monospace;}
+  #code-head .file b{color:var(--text);}
+  #editor-wrap{flex:1; display:flex; overflow:hidden; position:relative; font-family:"SF Mono",Menlo,Consolas,monospace;}
+  #gutter{flex:0 0 46px; background:#0a0d12; color:#3a4656; text-align:right; padding:8px 8px 8px 0;
+    font-size:12.5px; line-height:18px; user-select:none; overflow:hidden; border-right:1px solid var(--line);}
+  #code-scroll{flex:1; position:relative; overflow:auto;}
+  #highlight,#code{margin:0; padding:8px 12px; font-family:inherit; font-size:12.5px; line-height:18px;
+    white-space:pre; tab-size:2;}
+  #highlight{position:absolute; inset:0; pointer-events:none; color:#c9d6e3; overflow:hidden;}
+  #code{position:relative; background:transparent; color:transparent; caret-color:#fff; width:100%;
+    min-height:100%; resize:none; outline:none; border:0; -webkit-text-fill-color:transparent;}
+  .c-kw{color:#79c0ff;} .c-str{color:#7ee787;} .c-com{color:#6e7d8c; font-style:italic;}
+  .c-num{color:#ffa657;} .c-pre{color:#d2a8ff;} .c-fn{color:#f0b66b;}
 
-  /* Wires */
-  .wire { stroke-width: 2.5; fill: none; cursor: pointer; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.4)); }
-  .wire:hover { stroke-width: 4; filter: drop-shadow(0 0 4px currentColor); }
-  .wire-preview { stroke: #aaa; stroke-width: 2; fill: none; stroke-dasharray: 6,4; pointer-events: none; stroke-linecap: round; }
-  .wire-gnd { stroke: #666; }
-  .wire-power { stroke: #e05050; }
-  .wire-signal { stroke: #44cc66; }
-  .wire-data { stroke: #4499ff; }
-
-  /* Components on canvas */
-  .component { cursor: move; }
-  .comp-body { }
-  .comp-pin { fill: #c0a060; stroke: #a0804a; stroke-width: 0.5; cursor: crosshair; }
-  .comp-pin:hover { fill: #ffd700; }
-  .comp-pin.connected { fill: #2ea043; }
-  .comp-label-bg { fill: var(--surface2); rx: 3; }
-  .comp-text { fill: var(--text); font-size: 9px; font-family: monospace; }
-  .comp-desc { fill: var(--text2); font-size: 7.5px; font-family: monospace; }
-
-  /* LED specific */
-  .led-body { transition: fill 0.2s; }
-  .led-glow { opacity: 0; transition: opacity 0.3s; }
-
-  /* Ultrasonic */
-  .us-eye { fill: #222; stroke: #444; }
-
-  /* Tooltips */
-  #tooltip {
-    position: absolute; background: var(--surface); border: 1px solid var(--border2);
-    border-radius: 5px; padding: 5px 8px; font-size: 10px; color: var(--text);
-    pointer-events: none; z-index: 999; white-space: nowrap; display: none;
-  }
-
-  /* Mode indicators */
-  #mode-indicator {
-    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-    background: var(--blue); color: #fff; padding: 3px 12px; border-radius: 20px;
-    font-size: 10px; display: none; z-index: 50;
-  }
-
-  /* Serial log entry */
-  .log-ts { color: #888; }
-  .log-info { color: #3fb950; }
-  .log-warn { color: #d29922; }
-
-  ::-webkit-scrollbar { width: 5px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-thumb{background:#222c3b; border-radius:6px; border:2px solid transparent; background-clip:padding-box;}
+  ::-webkit-scrollbar-thumb:hover{background:#2e3c50; background-clip:padding-box;}
+  #drag-ghost{position:fixed; pointer-events:none; z-index:999; opacity:.85;
+    filter:drop-shadow(0 6px 10px rgba(0,0,0,.6)); display:none;}
 </style>
 </head>
 <body>
 <div id="app">
+  <!-- Toolbar -->
   <div id="toolbar">
-    <h1>ESP32 <span>Sim</span></h1>
-    <div class="tb-sep"></div>
-    <button class="tb-btn" id="btn-select" onclick="setMode('select')">⬆ Select</button>
-    <button class="tb-btn active" id="btn-wire" onclick="setMode('wire')">〜 Wire</button>
-    <button class="tb-btn" id="btn-delete" onclick="setMode('delete')">✕ Delete</button>
-    <div class="tb-sep"></div>
-    <button class="tb-btn" onclick="clearAll()">🗑 Clear</button>
+    <div class="brand"><span class="chip"></span> ESP32 Sim <small>Circuit Lab</small></div>
+    <div class="sep"></div>
+    <button class="tb-btn active" id="m-select" onclick="setMode('select')">↖ Select</button>
+    <button class="tb-btn" id="m-wire" onclick="setMode('wire')">〜 Wire</button>
+    <button class="tb-btn" id="m-delete" onclick="setMode('delete')">✕ Delete</button>
+    <div class="sep"></div>
+    <button class="tb-btn" onclick="rotateSelected()">⟳ Rotate</button>
+    <button class="tb-btn" onclick="clearCanvas()">🗑 Clear</button>
     <div class="spacer"></div>
-    <div class="status-dot" id="status-dot"></div>
-    <span id="status-label">Idle</span>
-    <div class="tb-sep"></div>
-    <button class="tb-btn run" id="btn-run" onclick="toggleSim()">▶ Run</button>
+    <div class="status"><span class="dot" id="sim-dot"></span><span id="sim-status">Idle</span></div>
+    <button class="tb-btn flash" onclick="flash()">⚡ Flash</button>
+    <button class="tb-btn run" id="run-btn" onclick="toggleSim()">▶ Run</button>
   </div>
 
-  <div id="main">
-    <!-- Component palette -->
-    <div id="comp-panel">
-      <h3>Components</h3>
-      <div id="comp-list">
-        <div class="comp-item" draggable="true" data-type="led_red">
-          <div class="comp-icon"><svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
-            <defs><radialGradient id="si-lr" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#ff9999"/><stop offset="40%" stop-color="#e74c3c"/><stop offset="100%" stop-color="#7f0000"/></radialGradient></defs>
-            <rect x="13" y="20" width="2" height="7" fill="#aaa" rx="0.5"/><rect x="13" y="1" width="2" height="6" fill="#aaa" rx="0.5"/>
-            <circle cx="14" cy="13" r="9" fill="#8B0000" stroke="#5a0000" stroke-width="0.5"/>
-            <circle cx="14" cy="13" r="7.5" fill="url(#si-lr)" stroke="#8B0000" stroke-width="0.8"/>
-            <ellipse cx="11" cy="10" rx="3" ry="2" fill="#ffffff" opacity="0.5"/>
-          </svg></div>
-          <div class="comp-info"><h4>LED (Red)</h4><p>Light Emitting Diode</p></div>
-        </div>
-        <div class="comp-item" draggable="true" data-type="led_green">
-          <div class="comp-icon"><svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
-            <defs><radialGradient id="si-lg" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#99ff99"/><stop offset="40%" stop-color="#27ae60"/><stop offset="100%" stop-color="#006600"/></radialGradient></defs>
-            <rect x="13" y="20" width="2" height="7" fill="#aaa" rx="0.5"/><rect x="13" y="1" width="2" height="6" fill="#aaa" rx="0.5"/>
-            <circle cx="14" cy="13" r="9" fill="#006400" stroke="#004400" stroke-width="0.5"/>
-            <circle cx="14" cy="13" r="7.5" fill="url(#si-lg)" stroke="#006400" stroke-width="0.8"/>
-            <ellipse cx="11" cy="10" rx="3" ry="2" fill="#ffffff" opacity="0.5"/>
-          </svg></div>
-          <div class="comp-info"><h4>LED (Green)</h4><p>Light Emitting Diode</p></div>
-        </div>
-        <div class="comp-item" draggable="true" data-type="led_blue">
-          <div class="comp-icon"><svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
-            <defs><radialGradient id="si-lb" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#9999ff"/><stop offset="40%" stop-color="#2980b9"/><stop offset="100%" stop-color="#00007f"/></radialGradient></defs>
-            <rect x="13" y="20" width="2" height="7" fill="#aaa" rx="0.5"/><rect x="13" y="1" width="2" height="6" fill="#aaa" rx="0.5"/>
-            <circle cx="14" cy="13" r="9" fill="#00008B" stroke="#000055" stroke-width="0.5"/>
-            <circle cx="14" cy="13" r="7.5" fill="url(#si-lb)" stroke="#00008B" stroke-width="0.8"/>
-            <ellipse cx="11" cy="10" rx="3" ry="2" fill="#ffffff" opacity="0.5"/>
-          </svg></div>
-          <div class="comp-info"><h4>LED (Blue)</h4><p>Light Emitting Diode</p></div>
-        </div>
-        <div class="comp-item" draggable="true" data-type="resistor">
-          <div class="comp-icon"><svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
-            <defs><linearGradient id="si-rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d4b896"/><stop offset="100%" stop-color="#a08040"/></linearGradient></defs>
-            <rect x="0" y="13" width="6" height="2" fill="#bbb" rx="0.5"/><rect x="22" y="13" width="6" height="2" fill="#bbb" rx="0.5"/>
-            <rect x="5" y="9" width="18" height="10" rx="4" fill="url(#si-rg)" stroke="#907840" stroke-width="0.5"/>
-            <rect x="6" y="10" width="16" height="3" rx="2" fill="#ffffff" opacity="0.15"/>
-            <rect x="8" y="9.5" width="3" height="9" fill="#e74c3c"/>
-            <rect x="13" y="9.5" width="3" height="9" fill="#8B4513"/>
-            <rect x="18" y="9.5" width="3" height="9" fill="#D4AF37"/>
-          </svg></div>
-          <div class="comp-info"><h4>Resistor</h4><p>220Ω / 1kΩ / 10kΩ</p></div>
-        </div>
-        <div class="comp-item" draggable="true" data-type="ultrasonic">
-          <div class="comp-icon"><svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
-            <rect x="1" y="5" width="26" height="18" rx="2" fill="#1a3a5a" stroke="#2a5a8a" stroke-width="1"/>
-            <circle cx="8" cy="14" r="5" fill="#555" stroke="#444"/><circle cx="8" cy="14" r="3.5" fill="#222"/><circle cx="8" cy="14" r="2" fill="#111"/><circle cx="6.5" cy="12.5" r="0.8" fill="#666" opacity="0.7"/>
-            <circle cx="20" cy="14" r="5" fill="#555" stroke="#444"/><circle cx="20" cy="14" r="3.5" fill="#222"/><circle cx="20" cy="14" r="2" fill="#111"/><circle cx="18.5" cy="12.5" r="0.8" fill="#666" opacity="0.7"/>
-            <text x="14" y="8.5" text-anchor="middle" fill="#4a90d0" font-size="4" font-family="monospace">HC-SR04</text>
-          </svg></div>
-          <div class="comp-info"><h4>HC-SR04</h4><p>Ultrasonic Sensor</p></div>
-        </div>
-        <div class="comp-item" draggable="true" data-type="ldr">
-          <div class="comp-icon"><svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
-            <defs><radialGradient id="si-ldr" cx="40%" cy="35%" r="65%"><stop offset="0%" stop-color="#f5e6c8"/><stop offset="100%" stop-color="#c4a040"/></radialGradient></defs>
-            <circle cx="14" cy="14" r="10" fill="url(#si-ldr)" stroke="#c4a040" stroke-width="1.5"/>
-            <circle cx="14" cy="14" r="8" fill="#ddd0a0"/>
-            <polyline points="9,12 11,16 13,12 15,16 17,12 19,16" fill="none" stroke="#666" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <line x1="9" y1="10" x2="9" y2="7" stroke="#f0d060" stroke-width="1"/><polygon points="7,7 11,7 9,5" fill="#f0d060"/>
-            <line x1="14" y1="9" x2="14" y2="6" stroke="#f0d060" stroke-width="1"/><polygon points="12,6 16,6 14,4" fill="#f0d060"/>
-          </svg></div>
-          <div class="comp-info"><h4>LDR</h4><p>Light Dependent Resistor</p></div>
-        </div>
-        <div class="comp-item" draggable="true" data-type="button">
-          <div class="comp-icon"><svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
-            <defs><radialGradient id="si-btn" cx="35%" cy="25%" r="65%"><stop offset="0%" stop-color="#ff8080"/><stop offset="50%" stop-color="#e74c3c"/><stop offset="100%" stop-color="#7f0000"/></radialGradient></defs>
-            <rect x="3" y="8" width="22" height="12" rx="3" fill="#2c3e50" stroke="#3a5060" stroke-width="1"/>
-            <rect x="2" y="9" width="4" height="2" fill="#d4a832"/><rect x="22" y="9" width="4" height="2" fill="#d4a832"/>
-            <rect x="2" y="17" width="4" height="2" fill="#d4a832"/><rect x="22" y="17" width="4" height="2" fill="#d4a832"/>
-            <circle cx="14" cy="14" r="6" fill="url(#si-btn)" stroke="#aa2020" stroke-width="0.5"/>
-            <ellipse cx="12" cy="11.5" rx="2.5" ry="1.5" fill="#ffffff" opacity="0.4"/>
-          </svg></div>
-          <div class="comp-info"><h4>Push Button</h4><p>Momentary switch</p></div>
-        </div>
-        <div class="comp-item" draggable="true" data-type="dht11">
-          <div class="comp-icon"><svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
-            <defs><linearGradient id="si-dht" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3a9ad9"/><stop offset="100%" stop-color="#1a5a99"/></linearGradient></defs>
-            <rect x="5" y="2" width="18" height="22" rx="4" fill="url(#si-dht)" stroke="#1a6090" stroke-width="1"/>
-            <rect x="7" y="4" width="14" height="14" rx="2" fill="#1a4060" stroke="#2a6090" stroke-width="0.5"/>
-            <circle cx="10" cy="7" r="1.5" fill="#0a2030"/><circle cx="14" cy="7" r="1.5" fill="#0a2030"/><circle cx="18" cy="7" r="1.5" fill="#0a2030"/>
-            <circle cx="10" cy="11" r="1.5" fill="#0a2030"/><circle cx="14" cy="11" r="1.5" fill="#0a2030"/><circle cx="18" cy="11" r="1.5" fill="#0a2030"/>
-            <text x="14" y="21" text-anchor="middle" fill="#aad6f0" font-size="5" font-family="monospace" font-weight="bold">DHT11</text>
-          </svg></div>
-          <div class="comp-info"><h4>DHT11</h4><p>Temp & Humidity</p></div>
-        </div>
-        <div class="comp-item" draggable="true" data-type="potentiometer">
-          <div class="comp-icon"><svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
-            <defs><radialGradient id="si-pot" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#4a5568"/><stop offset="100%" stop-color="#1a202c"/></radialGradient><radialGradient id="si-knob" cx="30%" cy="25%" r="70%"><stop offset="0%" stop-color="#666"/><stop offset="100%" stop-color="#1a1a1a"/></radialGradient></defs>
-            <circle cx="14" cy="14" r="11" fill="#3a4a5a" stroke="#2a3a4a" stroke-width="0.5"/>
-            <circle cx="14" cy="14" r="9" fill="url(#si-pot)" stroke="#1a2a3a" stroke-width="0.8"/>
-            <circle cx="14" cy="14" r="5" fill="url(#si-knob)" stroke="#444" stroke-width="0.8"/>
-            <line x1="14" y1="14" x2="14" y2="9.5" stroke="#ccc" stroke-width="1.5" stroke-linecap="round"/>
-            <ellipse cx="12" cy="12" rx="1.5" ry="1" fill="#ffffff" opacity="0.25"/>
-          </svg></div>
-          <div class="comp-info"><h4>Potentiometer</h4><p>Analog input</p></div>
-        </div>
-        <div class="comp-item" draggable="true" data-type="buzzer">
-          <div class="comp-icon"><svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
-            <defs><radialGradient id="si-buz" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#4a4a4a"/><stop offset="100%" stop-color="#1a1a1a"/></radialGradient></defs>
-            <ellipse cx="14" cy="14" rx="11" ry="9" fill="#2c2c2c" stroke="#444" stroke-width="0.5"/>
-            <circle cx="14" cy="14" r="8" fill="url(#si-buz)" stroke="#333" stroke-width="0.8"/>
-            <circle cx="14" cy="14" r="6" fill="#c0a030" stroke="#a08020" stroke-width="0.5"/>
-            <circle cx="14" cy="14" r="4" fill="#707020"/>
-            <circle cx="14" cy="14" r="1.5" fill="#404010"/>
-            <ellipse cx="11.5" cy="11.5" rx="2" ry="1.2" fill="#ffffff" opacity="0.2"/>
-          </svg></div>
-          <div class="comp-info"><h4>Buzzer</h4><p>Piezo buzzer</p></div>
-        </div>
-        <div class="comp-item" draggable="true" data-type="gnd_rail">
-          <div class="comp-icon"><svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
-            <rect x="10" y="2" width="8" height="24" rx="2" fill="#151515" stroke="#333" stroke-width="1"/>
-            <circle cx="14" cy="7" r="3.5" fill="#1a1a1a" stroke="#555" stroke-width="1"/>
-            <circle cx="14" cy="7" r="1.5" fill="#111"/>
-            <circle cx="14" cy="14" r="3.5" fill="#1a1a1a" stroke="#555" stroke-width="1"/>
-            <circle cx="14" cy="14" r="1.5" fill="#111"/>
-            <circle cx="14" cy="21" r="3.5" fill="#1a1a1a" stroke="#555" stroke-width="1"/>
-            <circle cx="14" cy="21" r="1.5" fill="#111"/>
-          </svg></div>
-          <div class="comp-info"><h4>GND Rail</h4><p>Ground reference</p></div>
-        </div>
-        <div class="comp-item" draggable="true" data-type="vcc_rail">
-          <div class="comp-icon"><svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
-            <rect x="10" y="2" width="8" height="24" rx="2" fill="#1a0808" stroke="#8B0000" stroke-width="1"/>
-            <circle cx="14" cy="7" r="3.5" fill="#220a0a" stroke="#cc2222" stroke-width="1"/>
-            <text x="14" y="8.5" text-anchor="middle" fill="#cc2222" font-size="6" font-weight="bold">+</text>
-            <circle cx="14" cy="14" r="3.5" fill="#220a0a" stroke="#cc2222" stroke-width="1"/>
-            <text x="14" y="15.5" text-anchor="middle" fill="#cc2222" font-size="6" font-weight="bold">+</text>
-            <circle cx="14" cy="21" r="3.5" fill="#220a0a" stroke="#cc2222" stroke-width="1"/>
-            <text x="14" y="22.5" text-anchor="middle" fill="#cc2222" font-size="6" font-weight="bold">+</text>
-          </svg></div>
-          <div class="comp-info"><h4>3.3V Rail</h4><p>Power reference</p></div>
-        </div>
-      </div>
+  <!-- Middle -->
+  <div id="middle">
+    <!-- Palette -->
+    <div id="palette">
+      <div class="panel-title">Components</div>
+      <div id="palette-list"></div>
     </div>
 
     <!-- Canvas -->
-    <div id="canvas-wrap">
-      <svg id="grid" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <pattern id="grid-dot" width="20" height="20" patternUnits="userSpaceOnUse">
-            <circle cx="10" cy="10" r="0.6" fill="#21262d"/>
-          </pattern>
-          <!-- PCB board gradient -->
-          <linearGradient id="pcbGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#1e3a1e"/>
-            <stop offset="50%" stop-color="#163016"/>
-            <stop offset="100%" stop-color="#1a2e1a"/>
-          </linearGradient>
-          <!-- Module gradient -->
-          <linearGradient id="moduleGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#0d1f0d"/>
-            <stop offset="100%" stop-color="#0a1a0a"/>
-          </linearGradient>
-          <!-- Pin gold gradient -->
-          <linearGradient id="pinGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#e8c060"/>
-            <stop offset="40%" stop-color="#d4a832"/>
-            <stop offset="100%" stop-color="#b8860b"/>
-          </linearGradient>
-          <!-- Pin connected gradient -->
-          <linearGradient id="pinConnGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#4ade80"/>
-            <stop offset="100%" stop-color="#16a34a"/>
-          </linearGradient>
-          <!-- Pin highlighted gradient -->
-          <linearGradient id="pinHighGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#60a5fa"/>
-            <stop offset="100%" stop-color="#1d4ed8"/>
-          </linearGradient>
-          <!-- LED red gradient -->
-          <radialGradient id="ledRedGrad" cx="35%" cy="30%" r="65%">
-            <stop offset="0%" stop-color="#ff9999"/>
-            <stop offset="40%" stop-color="#e74c3c"/>
-            <stop offset="100%" stop-color="#7f0000"/>
-          </radialGradient>
-          <!-- LED red lit gradient -->
-          <radialGradient id="ledRedLitGrad" cx="35%" cy="30%" r="65%">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="30%" stop-color="#ff6666"/>
-            <stop offset="100%" stop-color="#cc0000"/>
-          </radialGradient>
-          <!-- LED green gradient -->
-          <radialGradient id="ledGreenGrad" cx="35%" cy="30%" r="65%">
-            <stop offset="0%" stop-color="#99ff99"/>
-            <stop offset="40%" stop-color="#27ae60"/>
-            <stop offset="100%" stop-color="#006600"/>
-          </radialGradient>
-          <!-- LED green lit gradient -->
-          <radialGradient id="ledGreenLitGrad" cx="35%" cy="30%" r="65%">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="30%" stop-color="#66ff66"/>
-            <stop offset="100%" stop-color="#00aa00"/>
-          </radialGradient>
-          <!-- LED blue gradient -->
-          <radialGradient id="ledBlueGrad" cx="35%" cy="30%" r="65%">
-            <stop offset="0%" stop-color="#9999ff"/>
-            <stop offset="40%" stop-color="#2980b9"/>
-            <stop offset="100%" stop-color="#00007f"/>
-          </radialGradient>
-          <!-- LED blue lit gradient -->
-          <radialGradient id="ledBlueLitGrad" cx="35%" cy="30%" r="65%">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="30%" stop-color="#6699ff"/>
-            <stop offset="100%" stop-color="#0000cc"/>
-          </radialGradient>
-          <!-- Resistor body gradient -->
-          <linearGradient id="resistorGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#d4b896"/>
-            <stop offset="30%" stop-color="#c4a878"/>
-            <stop offset="70%" stop-color="#b8985a"/>
-            <stop offset="100%" stop-color="#a08040"/>
-          </linearGradient>
-          <!-- Lead wire gradient -->
-          <linearGradient id="leadGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#c8c8c8"/>
-            <stop offset="50%" stop-color="#989898"/>
-            <stop offset="100%" stop-color="#707070"/>
-          </linearGradient>
-          <!-- Ultrasonic board gradient -->
-          <linearGradient id="usGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#4a5568"/>
-            <stop offset="100%" stop-color="#2d3748"/>
-          </linearGradient>
-          <!-- Transducer gradient -->
-          <radialGradient id="transducerGrad" cx="30%" cy="30%" r="70%">
-            <stop offset="0%" stop-color="#555"/>
-            <stop offset="60%" stop-color="#222"/>
-            <stop offset="100%" stop-color="#111"/>
-          </radialGradient>
-          <!-- LDR gradient -->
-          <radialGradient id="ldrGrad" cx="40%" cy="35%" r="65%">
-            <stop offset="0%" stop-color="#f5e6c8"/>
-            <stop offset="60%" stop-color="#e8d5a3"/>
-            <stop offset="100%" stop-color="#c4a040"/>
-          </radialGradient>
-          <!-- Button body gradient -->
-          <linearGradient id="btnBodyGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#4a5568"/>
-            <stop offset="100%" stop-color="#2d3748"/>
-          </linearGradient>
-          <!-- Button cap gradient (red) -->
-          <radialGradient id="btnCapGrad" cx="35%" cy="25%" r="65%">
-            <stop offset="0%" stop-color="#ff8080"/>
-            <stop offset="50%" stop-color="#e74c3c"/>
-            <stop offset="100%" stop-color="#7f0000"/>
-          </radialGradient>
-          <!-- Button cap pressed gradient -->
-          <radialGradient id="btnCapPressedGrad" cx="35%" cy="25%" r="65%">
-            <stop offset="0%" stop-color="#ff4040"/>
-            <stop offset="50%" stop-color="#c0392b"/>
-            <stop offset="100%" stop-color="#5f0000"/>
-          </radialGradient>
-          <!-- DHT11 gradient -->
-          <linearGradient id="dht11Grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#3a9ad9"/>
-            <stop offset="100%" stop-color="#1a5a99"/>
-          </linearGradient>
-          <!-- Pot body gradient -->
-          <radialGradient id="potGrad" cx="35%" cy="30%" r="65%">
-            <stop offset="0%" stop-color="#4a5568"/>
-            <stop offset="100%" stop-color="#1a202c"/>
-          </radialGradient>
-          <!-- Pot knob gradient -->
-          <radialGradient id="potKnobGrad" cx="30%" cy="25%" r="70%">
-            <stop offset="0%" stop-color="#666"/>
-            <stop offset="60%" stop-color="#3a3a3a"/>
-            <stop offset="100%" stop-color="#1a1a1a"/>
-          </radialGradient>
-          <!-- Buzzer gradient -->
-          <radialGradient id="buzzerGrad" cx="35%" cy="30%" r="65%">
-            <stop offset="0%" stop-color="#4a4a4a"/>
-            <stop offset="100%" stop-color="#1a1a1a"/>
-          </radialGradient>
-          <!-- USB gradient -->
-          <linearGradient id="usbGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#c0c0c0"/>
-            <stop offset="50%" stop-color="#909090"/>
-            <stop offset="100%" stop-color="#606060"/>
-          </linearGradient>
-          <!-- Chip IC gradient -->
-          <linearGradient id="chipGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#252525"/>
-            <stop offset="100%" stop-color="#111"/>
-          </linearGradient>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#grid-dot)"/>
-      </svg>
-      <svg id="canvas-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"></svg>
-      <div id="mode-indicator">Wire Mode — Click a pin to start</div>
-      <div id="tooltip"></div>
+    <div id="canvas-area">
+      <svg id="canvas-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="hint">Drag a component onto the board • Wire mode: click pin → pin • Press Space to run</div>
     </div>
 
-    <!-- Properties panel -->
-    <div id="props-panel">
-      <h3>Inspector</h3>
-      <div id="props-content">
-        <div id="no-selection" style="color: var(--text3); font-size: 11px; padding-top: 4px;">
-          Select a component or wire to inspect.
+    <!-- Inspector -->
+    <div id="inspector">
+      <div class="insp-sec">
+        <div class="panel-title">Inspector</div>
+        <div id="empty-msg">No component selected.<br>Click a part on the board to view and edit its properties.</div>
+        <div id="prop-body" style="display:none;"></div>
+      </div>
+      <div class="insp-sec">
+        <div class="panel-title">Live Readouts</div>
+        <div id="readouts"></div>
+      </div>
+      <div id="serial-wrap" class="insp-sec" style="border-bottom:none;">
+        <div class="panel-title">Serial Monitor</div>
+        <div class="serial-bar">
+          <span style="font-size:11px;color:var(--text3);font-family:monospace;flex:1;">115200 baud</span>
+          <button class="mini-btn" onclick="clearSerial()">Clear</button>
         </div>
-        <div id="selection-props" style="display:none;">
-          <div id="prop-fields"></div>
-          <div class="prop-sep"></div>
-          <button class="tb-btn danger" onclick="deleteSelected()" style="width:100%; justify-content:center;">✕ Delete</button>
-        </div>
-        <div class="prop-sep" style="margin-top: 12px;"></div>
-        <div id="sim-readouts" style="display:none;">
-          <div style="font-size:10px; color:var(--text3); margin-bottom:8px; text-transform:uppercase; letter-spacing:1px;">Live Simulation</div>
-        </div>
-        <div id="serial-monitor">
-          <h4>Serial Monitor</h4>
-          <div id="serial-out"></div>
-        </div>
+        <div id="serial"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Code panel -->
+  <div id="code-panel">
+    <div id="code-resizer"></div>
+    <div id="code-head">
+      <span class="file"><b>sketch.ino</b> — Arduino / C++</span>
+      <div class="spacer"></div>
+      <button class="mini-btn" onclick="resetCode()">Reset</button>
+    </div>
+    <div id="editor-wrap">
+      <div id="gutter"></div>
+      <div id="code-scroll">
+        <pre id="highlight"></pre>
+        <textarea id="code" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
       </div>
     </div>
   </div>
 </div>
+<svg id="drag-ghost" xmlns="http://www.w3.org/2000/svg"></svg>
 
 <script>
-// ═══════════════════════════════════════════════
-//  STATE
-// ═══════════════════════════════════════════════
-const state = {
-  mode: 'wire',
-  simRunning: false,
-  selected: null,
-  wiringFrom: null,
-  components: [],
-  wires: [],
-  nextId: 1,
-  dragComp: null,
-  dragOffset: { x: 0, y: 0 },
-  viewOffset: { x: 0, y: 0 },
-  simTimers: [],
-  simInterval: null,
-};
+/* ============================================================================
+   ESP32 Circuit Simulator — photorealistic SVG components, wiring & simulation
+   ========================================================================== */
 
+/* ---------- Shared SVG defs (gradients + filters) ---------- */
+function sharedDefs(){
+  return `<defs>
+    <filter id="fDrop" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" flood-color="#000" flood-opacity="0.55"/>
+    </filter>
+    <filter id="fWire" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="1.6" stdDeviation="1.4" flood-color="#000" flood-opacity="0.5"/>
+    </filter>
+    <filter id="fGlow" x="-150%" y="-150%" width="400%" height="400%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <pattern id="dotgrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1.4" cy="1.4" r="1.4" fill="#16202c"/>
+    </pattern>
+    <linearGradient id="lead" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f4f6f8"/><stop offset="22%" stop-color="#c9d0d8"/>
+      <stop offset="50%" stop-color="#9aa3ad"/><stop offset="78%" stop-color="#6b727b"/>
+      <stop offset="100%" stop-color="#3f444b"/>
+    </linearGradient>
+    <linearGradient id="leadH" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#eef1f4"/><stop offset="50%" stop-color="#aeb6bf"/>
+      <stop offset="100%" stop-color="#5a6068"/>
+    </linearGradient>
+    <radialGradient id="gold" cx="38%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#ffe9a8"/><stop offset="45%" stop-color="#e8b94e"/>
+      <stop offset="100%" stop-color="#9c7320"/>
+    </radialGradient>
+    <radialGradient id="goldRing" cx="40%" cy="38%" r="70%">
+      <stop offset="0%" stop-color="#ffdf8e"/><stop offset="55%" stop-color="#d9a73d"/>
+      <stop offset="100%" stop-color="#7e5e18"/>
+    </radialGradient>
+    <radialGradient id="brass" cx="38%" cy="34%" r="72%">
+      <stop offset="0%" stop-color="#ffe7a0"/><stop offset="40%" stop-color="#d9a93c"/>
+      <stop offset="100%" stop-color="#7c5a16"/>
+    </radialGradient>
+    <radialGradient id="metalCan" cx="32%" cy="28%" r="80%">
+      <stop offset="0%" stop-color="#f2f4f6"/><stop offset="35%" stop-color="#c2c8cf"/>
+      <stop offset="70%" stop-color="#878e96"/><stop offset="100%" stop-color="#4a4f56"/>
+    </radialGradient>
+    <linearGradient id="shieldCan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e9edf1"/><stop offset="30%" stop-color="#b8c0c9"/>
+      <stop offset="60%" stop-color="#8d96a0"/><stop offset="100%" stop-color="#646c75"/>
+    </linearGradient>
+    <linearGradient id="icBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3a3d42"/><stop offset="14%" stop-color="#26282c"/>
+      <stop offset="100%" stop-color="#101113"/>
+    </linearGradient>
+    <linearGradient id="ceramic" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#efe0c2"/><stop offset="22%" stop-color="#dcc69b"/>
+      <stop offset="55%" stop-color="#c9ad79"/><stop offset="100%" stop-color="#9c8049"/>
+    </linearGradient>
+    <linearGradient id="bluePcb" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2b7fd6"/><stop offset="50%" stop-color="#1763ab"/>
+      <stop offset="100%" stop-color="#0e4a85"/>
+    </linearGradient>
+    <linearGradient id="greenPcb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#176b3a"/><stop offset="50%" stop-color="#0f5128"/>
+      <stop offset="100%" stop-color="#0a3a1c"/>
+    </linearGradient>
+    <radialGradient id="potHousing" cx="36%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#5a6470"/><stop offset="55%" stop-color="#333b45"/>
+      <stop offset="100%" stop-color="#161b22"/>
+    </radialGradient>
+    <radialGradient id="potKnob" cx="34%" cy="28%" r="78%">
+      <stop offset="0%" stop-color="#8c96a3"/><stop offset="55%" stop-color="#4a525d"/>
+      <stop offset="100%" stop-color="#23282f"/>
+    </radialGradient>
+    <radialGradient id="buzzer" cx="36%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#4d535b"/><stop offset="45%" stop-color="#26292e"/>
+      <stop offset="100%" stop-color="#0e0f11"/>
+    </radialGradient>
+    <radialGradient id="btnBody" cx="40%" cy="32%" r="80%">
+      <stop offset="0%" stop-color="#3a3d42"/><stop offset="60%" stop-color="#1d1f22"/>
+      <stop offset="100%" stop-color="#0c0d0e"/>
+    </radialGradient>
+  </defs>`;
+}
+
+const BAND = {red:'#c0392b',brown:'#5a3a22',black:'#191919',orange:'#e07b1a',gold:'#caa340',
+  yellow:'#e0c020',green:'#2e8b3c',blue:'#2659b5',violet:'#7a45b5',gray:'#888',white:'#eee'};
+const RES_VALUES = {
+  '220':{label:'220 Ω', bands:['red','red','brown','gold']},
+  '1k' :{label:'1 kΩ',  bands:['brown','black','red','gold']},
+  '10k':{label:'10 kΩ', bands:['brown','black','orange','gold']},
+};
+const LED_COL = {
+  red:  {base:'#e8412f', light:'#ffb0a4', dark:'#6f0900', glow:'#ff3a26', collar:'#9c2418'},
+  green:{base:'#2fd06a', light:'#b6ffcf', dark:'#06521f', glow:'#36ff7e', collar:'#1c7a3c'},
+  blue: {base:'#3a7bf0', light:'#bcd2ff', dark:'#06204f', glow:'#3f7dff', collar:'#1f3f8a'},
+};
+function glare(cx,cy,rx,ry,op){return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#fff" opacity="${op}"/>`;}
+
+/* ============================================================================
+   COMPONENT RENDERERS
+   ========================================================================== */
+const LED = (variant)=>({
+  name:'LED', sub:variant[0].toUpperCase()+variant.slice(1), w:40, h:74,
+  pins:[{name:'A',x:14,y:72,kind:'gpio'},{name:'K',x:26,y:72,kind:'gnd'}],
+  body(inst){
+    const c = LED_COL[variant]; const lit = inst.lit;
+    const grad = `g-${variant}-${inst.id}-${lit?1:0}`;
+    return `
+    <defs>
+      <radialGradient id="${grad}" cx="36%" cy="28%" r="74%">
+        <stop offset="0%" stop-color="#ffffff"/><stop offset="15%" stop-color="${c.light}"/>
+        <stop offset="50%" stop-color="${lit?c.glow:c.base}"/><stop offset="100%" stop-color="${c.dark}"/>
+      </radialGradient>
+      <radialGradient id="glow-${grad}" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="${c.glow}" stop-opacity="0.95"/>
+        <stop offset="55%" stop-color="${c.glow}" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="${c.glow}" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <circle cx="20" cy="22" r="30" fill="url(#glow-${grad})" opacity="${lit?1:0}">
+      ${lit?'<animate attributeName="opacity" values="0.6;1;0.6" dur="1.1s" repeatCount="indefinite"/>':''}
+    </circle>
+    <rect x="12.5" y="34" width="3.2" height="40" rx="1.4" fill="url(#lead)"/>
+    <rect x="24.5" y="34" width="3.2" height="32" rx="1.4" fill="url(#lead)"/>
+    <ellipse cx="20" cy="33" rx="15" ry="5" fill="${c.collar}"/>
+    <rect x="5" y="28" width="30" height="6" fill="${c.collar}"/>
+    <rect x="32.5" y="28" width="2.5" height="7" fill="${c.dark}" opacity="0.85"/>
+    <g filter="url(#fDrop)">
+      <path d="M6,31 L6,17 A14,14 0 0 1 34,17 L34,31 A14,5 0 0 1 6,31 Z" fill="url(#${grad})"
+        stroke="${c.dark}" stroke-opacity="0.35" stroke-width="0.6"/>
+    </g>
+    <ellipse cx="20" cy="22" rx="8.5" ry="11" fill="#fff" opacity="${lit?0.28:0.14}"/>
+    ${glare(14,14,4,7,lit?0.85:0.6)} ${glare(25,12,2,3.5,0.5)}`;
+  },
+  thumb(){ const c=LED_COL[variant];
+    return `<svg width="44" height="44" viewBox="0 0 40 74"><defs>
+      <radialGradient id="t-${variant}" cx="36%" cy="28%" r="74%">
+      <stop offset="0%" stop-color="#fff"/><stop offset="15%" stop-color="${c.light}"/>
+      <stop offset="50%" stop-color="${c.base}"/><stop offset="100%" stop-color="${c.dark}"/></radialGradient></defs>
+      <rect x="12.5" y="34" width="3.2" height="40" rx="1.4" fill="#aab"/>
+      <rect x="24.5" y="34" width="3.2" height="32" rx="1.4" fill="#aab"/>
+      <rect x="5" y="28" width="30" height="6" fill="${c.collar}"/>
+      <path d="M6,31 L6,17 A14,14 0 0 1 34,17 L34,31 A14,5 0 0 1 6,31 Z" fill="url(#t-${variant})"/>
+      ${glare(14,14,4,7,0.6)}</svg>`;
+  }
+});
+
+const RESISTOR = (val)=>({
+  name:'Resistor', sub:RES_VALUES[val].label, w:96, h:34,
+  pins:[{name:'1',x:0,y:17,kind:'sig'},{name:'2',x:96,y:17,kind:'sig'}],
+  body(inst){
+    const v = RES_VALUES[inst.value||val]; const bx=[28,36,46,66];
+    let bandsSvg='';
+    v.bands.forEach((b,i)=>{ bandsSvg += `<rect x="${bx[i]}" y="6.5" width="4.5" height="21" rx="1" fill="${BAND[b]}"/>
+      <rect x="${bx[i]}" y="6.5" width="1.4" height="21" fill="#fff" opacity="0.18"/>`; });
+    return `
+    <rect x="0" y="15.5" width="22" height="3" rx="1.5" fill="url(#leadH)"/>
+    <rect x="74" y="15.5" width="22" height="3" rx="1.5" fill="url(#leadH)"/>
+    <g filter="url(#fDrop)">
+      <rect x="20" y="5" width="56" height="24" rx="11" fill="url(#ceramic)"/>
+      <ellipse cx="20" cy="17" rx="6" ry="12" fill="#cbb083"/>
+      <ellipse cx="76" cy="17" rx="6" ry="12" fill="#bfa173"/>
+    </g>
+    <rect x="22" y="8.5" width="52" height="3" rx="1.5" fill="#fff" opacity="0.32"/>
+    <rect x="22" y="24" width="52" height="2.5" rx="1.5" fill="#000" opacity="0.16"/>
+    ${bandsSvg}`;
+  },
+  thumb(){ const v=RES_VALUES[val]; let bs='';const bx=[28,36,46,66];
+    v.bands.forEach((b,i)=>bs+=`<rect x="${bx[i]}" y="6.5" width="4.5" height="21" fill="${BAND[b]}"/>`);
+    return `<svg width="50" height="22" viewBox="0 0 96 34"><defs>
+      <linearGradient id="cer-t-${val}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#efe0c2"/><stop offset="100%" stop-color="#9c8049"/></linearGradient></defs>
+      <rect x="0" y="15.5" width="96" height="3" fill="#aab"/>
+      <rect x="20" y="5" width="56" height="24" rx="11" fill="url(#cer-t-${val})"/>
+      <rect x="22" y="8.5" width="52" height="3" fill="#fff" opacity="0.32"/>${bs}</svg>`;
+  }
+});
+
+const HCSR04 = ()=>({
+  name:'HC-SR04', sub:'Ultrasonic', w:124, h:62,
+  pins:[{name:'VCC',x:42,y:60,kind:'pwr'},{name:'Trig',x:56,y:60,kind:'gpio'},
+        {name:'Echo',x:70,y:60,kind:'gpio'},{name:'GND',x:84,y:60,kind:'gnd'}],
+  body(inst){
+    const trans=(cx)=>`
+      <g filter="url(#fDrop)"><circle cx="${cx}" cy="24" r="19" fill="url(#metalCan)" stroke="#3a3f45" stroke-width="1"/></g>
+      <circle cx="${cx}" cy="24" r="15" fill="none" stroke="#5b6068" stroke-width="1.4"/>
+      <circle cx="${cx}" cy="24" r="13" fill="#2a2d31"/>
+      <circle cx="${cx}" cy="24" r="9.5" fill="#3a3d42"/>
+      <circle cx="${cx}" cy="24" r="9.5" fill="none" stroke="#15161a" stroke-width="2"/>
+      <circle cx="${cx}" cy="24" r="5" fill="#0c0d0f"/>
+      <circle cx="${cx}" cy="24" r="11.5" fill="none" stroke="#1a1c1f" stroke-width="0.6" opacity="0.6"/>
+      ${glare(cx-6,17,4,3,0.5)}`;
+    let pads='';
+    this.pins.forEach(p=>{ pads+=`<rect x="${p.x-3.5}" y="50" width="7" height="9" rx="1" fill="#0c2a14"/>
+      <circle cx="${p.x}" cy="56" r="3.2" fill="url(#gold)"/><circle cx="${p.x}" cy="56" r="1.2" fill="#3a2c08"/>
+      <text x="${p.x}" y="49" font-size="4.6" fill="#dce8ff" text-anchor="middle" font-family="monospace">${p.name}</text>`; });
+    return `
+    <g filter="url(#fDrop)"><rect x="2" y="2" width="120" height="56" rx="4" fill="url(#bluePcb)" stroke="#0a3a6a" stroke-width="1"/></g>
+    <rect x="2" y="2" width="120" height="3" rx="2" fill="#fff" opacity="0.12"/>
+    ${trans(30)} ${trans(94)}
+    <rect x="54" y="14" width="16" height="11" rx="1" fill="url(#icBody)"/>
+    <rect x="55" y="15.5" width="14" height="2" fill="#3a3d42"/>
+    <rect x="56" y="30" width="12" height="7" rx="1" fill="#c9cdd2"/>
+    <rect x="57" y="31" width="10" height="5" fill="#9aa0a8"/>
+    <circle cx="49" cy="33" r="2" fill="#1a1c1f"/><circle cx="75" cy="33" r="2" fill="#1a1c1f"/>
+    <text x="62" y="45" font-size="6.5" fill="#fff" text-anchor="middle" font-family="Arial" font-weight="bold" letter-spacing="0.5">HC-SR04</text>
+    ${pads}`;
+  },
+  thumb(){return `<svg width="54" height="30" viewBox="0 0 124 62"><defs>
+    <linearGradient id="bluePcb-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2b7fd6"/><stop offset="100%" stop-color="#0e4a85"/></linearGradient>
+    <radialGradient id="mc-t" cx="32%" cy="28%" r="80%"><stop offset="0%" stop-color="#f2f4f6"/><stop offset="70%" stop-color="#878e96"/><stop offset="100%" stop-color="#4a4f56"/></radialGradient></defs>
+    <rect x="2" y="2" width="120" height="56" rx="4" fill="url(#bluePcb-t)"/>
+    <circle cx="30" cy="24" r="19" fill="url(#mc-t)"/><circle cx="30" cy="24" r="9" fill="#1a1c1f"/>
+    <circle cx="94" cy="24" r="19" fill="url(#mc-t)"/><circle cx="94" cy="24" r="9" fill="#1a1c1f"/>
+    <text x="62" y="46" font-size="7" fill="#fff" text-anchor="middle" font-family="Arial" font-weight="bold">HC-SR04</text></svg>`;}
+});
+
+const DHT11 = ()=>({
+  name:'DHT11', sub:'Temp / Humidity', w:54, h:66,
+  pins:[{name:'VCC',x:14,y:64,kind:'pwr'},{name:'DATA',x:27,y:64,kind:'gpio'},{name:'GND',x:40,y:64,kind:'gnd'}],
+  body(inst){
+    let holes='';
+    for(let r=0;r<4;r++)for(let cc=0;cc<3;cc++){
+      holes+=`<circle cx="${16+cc*11}" cy="${16+r*8}" r="2.4" fill="#0a0d12"/>
+        <circle cx="${16+cc*11}" cy="${16+r*8}" r="2.4" fill="none" stroke="#000" stroke-width="0.5"/>`;
+    }
+    let pins='';
+    this.pins.forEach(p=>{ pins+=`<rect x="${p.x-1.4}" y="52" width="2.8" height="12" fill="url(#lead)"/>`; });
+    return `
+    <g filter="url(#fDrop)"><rect x="3" y="2" width="48" height="50" rx="4" fill="url(#bluePcb)" stroke="#0a3a6a" stroke-width="1"/></g>
+    <rect x="3" y="2" width="48" height="3" rx="2" fill="#fff" opacity="0.13"/>
+    <rect x="9" y="9" width="36" height="30" rx="3" fill="#123a66"/>
+    <rect x="9.5" y="9.5" width="35" height="29" rx="2.6" fill="#0c2a4d" stroke="#0a2038" stroke-width="0.6"/>
+    ${holes}
+    <text x="27" y="48" font-size="7" fill="#fff" text-anchor="middle" font-family="Arial" font-weight="bold" letter-spacing="0.6">DHT11</text>
+    ${pins}`;
+  },
+  thumb(){return `<svg width="40" height="50" viewBox="0 0 54 66"><defs>
+    <linearGradient id="dht-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2b7fd6"/><stop offset="100%" stop-color="#0e4a85"/></linearGradient></defs>
+    <rect x="3" y="2" width="48" height="50" rx="4" fill="url(#dht-t)"/>
+    <rect x="9" y="9" width="36" height="30" rx="3" fill="#0c2a4d"/>
+    <circle cx="16" cy="16" r="2.4" fill="#0a0d12"/><circle cx="27" cy="16" r="2.4" fill="#0a0d12"/><circle cx="38" cy="16" r="2.4" fill="#0a0d12"/>
+    <circle cx="16" cy="28" r="2.4" fill="#0a0d12"/><circle cx="27" cy="28" r="2.4" fill="#0a0d12"/><circle cx="38" cy="28" r="2.4" fill="#0a0d12"/>
+    <text x="27" y="48" font-size="7" fill="#fff" text-anchor="middle" font-family="Arial" font-weight="bold">DHT11</text>
+    <rect x="13" y="52" width="2.8" height="12" fill="#aab"/><rect x="26" y="52" width="2.8" height="12" fill="#aab"/><rect x="39" y="52" width="2.8" height="12" fill="#aab"/></svg>`;}
+});
+
+const BUTTON = ()=>({
+  name:'Push Button', sub:'Tact Switch', w:56, h:56,
+  pins:[{name:'1a',x:8,y:8,kind:'sig'},{name:'2a',x:48,y:8,kind:'sig'},
+        {name:'1b',x:8,y:48,kind:'sig'},{name:'2b',x:48,y:48,kind:'sig'}],
+  body(inst){
+    const col = inst.color || '#e8412f'; const pressed = inst.pressed;
+    let legs='';
+    [[6,6],[50,6],[6,50],[50,50]].forEach(([x,y])=>{
+      legs+=`<rect x="${x-3}" y="${y-3}" width="6" height="6" rx="1" fill="url(#lead)"/>
+        <circle cx="${x}" cy="${y}" r="2" fill="#cfd6df"/>`; });
+    const lc = `bc-${inst.id}`;
+    return `
+    ${legs}
+    <g filter="url(#fDrop)"><rect x="9" y="9" width="38" height="38" rx="4" fill="url(#btnBody)" stroke="#000" stroke-width="0.8"/></g>
+    <rect x="11" y="11" width="34" height="9" rx="3" fill="#fff" opacity="0.06"/>
+    <rect x="13" y="13" width="30" height="30" rx="3" fill="none" stroke="#000" stroke-width="0.6" opacity="0.5"/>
+    <defs><radialGradient id="${lc}" cx="36%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#fff"/><stop offset="22%" stop-color="${col}" stop-opacity="0.9"/>
+      <stop offset="60%" stop-color="${col}"/><stop offset="100%" stop-color="#000" stop-opacity="0.85"/></radialGradient></defs>
+    <ellipse cx="28" cy="30" rx="12" ry="11.5" fill="#000" opacity="0.3"/>
+    <circle cx="28" cy="28" r="${pressed?11:12}" fill="url(#${lc})" stroke="#000" stroke-opacity="0.4" stroke-width="0.6"
+      ${pressed?'':'filter="url(#fDrop)"'}/>
+    ${glare(24,23,3.5,5,0.7)}`;
+  },
+  thumb(){return `<svg width="44" height="44" viewBox="0 0 56 56"><defs>
+    <radialGradient id="btn-t" cx="40%" cy="32%" r="80%"><stop offset="0%" stop-color="#3a3d42"/><stop offset="100%" stop-color="#0c0d0e"/></radialGradient>
+    <radialGradient id="cap-t" cx="36%" cy="28%" r="72%"><stop offset="0%" stop-color="#fff"/><stop offset="40%" stop-color="#e8412f"/><stop offset="100%" stop-color="#600"/></radialGradient></defs>
+    <rect x="3" y="3" width="6" height="6" fill="#cfd6df"/><rect x="47" y="3" width="6" height="6" fill="#cfd6df"/>
+    <rect x="3" y="47" width="6" height="6" fill="#cfd6df"/><rect x="47" y="47" width="6" height="6" fill="#cfd6df"/>
+    <rect x="9" y="9" width="38" height="38" rx="4" fill="url(#btn-t)"/>
+    <circle cx="28" cy="28" r="12" fill="url(#cap-t)"/>${glare(24,23,3.5,5,0.7)}</svg>`;}
+});
+
+const LDR = ()=>({
+  name:'LDR', sub:'Photoresistor', w:44, h:60,
+  pins:[{name:'1',x:15,y:58,kind:'sig'},{name:'2',x:29,y:58,kind:'sig'}],
+  body(inst){
+    const path='M9,14 L35,14 L35,18 L9,18 L9,22 L35,22 L35,26 L9,26 L9,30 L35,30';
+    return `
+    <rect x="13.5" y="30" width="3" height="28" rx="1.4" fill="url(#lead)"/>
+    <rect x="27.5" y="30" width="3" height="28" rx="1.4" fill="url(#lead)"/>
+    <defs><radialGradient id="ldrFace-${inst.id}" cx="40%" cy="34%" r="70%">
+      <stop offset="0%" stop-color="#fbeec6"/><stop offset="55%" stop-color="#d9b257"/><stop offset="100%" stop-color="#9c7a2e"/></radialGradient></defs>
+    <g filter="url(#fDrop)"><circle cx="22" cy="22" r="19" fill="url(#ldrFace-${inst.id})" stroke="#7a5e2a" stroke-width="1"/></g>
+    <path d="${path}" fill="none" stroke="#f3ead0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+    <path d="${path}" fill="none" stroke="#7a5e2a" stroke-width="0.5" opacity="0.5"/>
+    ${glare(15,14,5,4,0.55)}`;
+  },
+  thumb(){return `<svg width="40" height="44" viewBox="0 0 44 60"><defs>
+    <radialGradient id="ldr-t" cx="40%" cy="34%" r="70%"><stop offset="0%" stop-color="#fbeec6"/><stop offset="100%" stop-color="#9c7a2e"/></radialGradient></defs>
+    <rect x="13.5" y="30" width="3" height="28" fill="#aab"/><rect x="27.5" y="30" width="3" height="28" fill="#aab"/>
+    <circle cx="22" cy="22" r="19" fill="url(#ldr-t)"/>
+    <path d="M9,14 L35,14 L35,18 L9,18 L9,22 L35,22 L35,26 L9,26 L9,30 L35,30" fill="none" stroke="#f3ead0" stroke-width="2.2"/>
+    ${glare(15,14,5,4,0.55)}</svg>`;}
+});
+
+const POT = ()=>({
+  name:'Potentiometer', sub:'10 kΩ', w:64, h:74, knob:true,
+  pins:[{name:'1',x:18,y:70,kind:'gnd'},{name:'W',x:32,y:70,kind:'analog'},{name:'3',x:46,y:70,kind:'pwr'}],
+  body(inst){
+    const val = inst.val==null?2048:inst.val;
+    const ang = 135 + (val/4095)*270;
+    const rad = (ang-90)*Math.PI/180;
+    const ix = 32 + Math.cos(rad)*9, iy = 30 + Math.sin(rad)*9;
+    let ticks='';
+    for(let a=135;a<=405;a+=27){ const r=(a-90)*Math.PI/180;
+      const x1=32+Math.cos(r)*23,y1=30+Math.sin(r)*23,x2=32+Math.cos(r)*19,y2=30+Math.sin(r)*19;
+      ticks+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#cfd6df" stroke-width="1.1" opacity="0.7"/>`; }
+    let knurl='';
+    for(let a=0;a<360;a+=30){ const r=a*Math.PI/180;
+      knurl+=`<line x1="${32+Math.cos(r)*9.5}" y1="${30+Math.sin(r)*9.5}" x2="${32+Math.cos(r)*11}" y2="${30+Math.sin(r)*11}" stroke="#11151b" stroke-width="1.3"/>`; }
+    let pads='';
+    this.pins.forEach(p=>{ pads+=`<rect x="${p.x-2.5}" y="60" width="5" height="11" rx="1" fill="url(#lead)"/>
+      <circle cx="${p.x}" cy="66" r="2.6" fill="url(#gold)"/>`; });
+    return `
+    ${pads}
+    <g filter="url(#fDrop)"><circle cx="32" cy="30" r="28" fill="url(#potHousing)" stroke="#0c0f14" stroke-width="1"/></g>
+    <circle cx="32" cy="30" r="24" fill="#20262e"/>
+    <circle cx="32" cy="30" r="24" fill="none" stroke="#0c0f14" stroke-width="1"/>
+    ${ticks}
+    <circle cx="32" cy="30" r="12.5" fill="url(#potKnob)" stroke="#11151b" stroke-width="1" filter="url(#fDrop)"/>
+    ${knurl}
+    <line x1="32" y1="30" x2="${ix}" y2="${iy}" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+    ${glare(27,24,4,3,0.5)}`;
+  },
+  thumb(){return `<svg width="46" height="46" viewBox="0 0 64 74"><defs>
+    <radialGradient id="pot-t" cx="36%" cy="30%" r="75%"><stop offset="0%" stop-color="#5a6470"/><stop offset="100%" stop-color="#161b22"/></radialGradient>
+    <radialGradient id="potk-t" cx="34%" cy="28%" r="78%"><stop offset="0%" stop-color="#8c96a3"/><stop offset="100%" stop-color="#23282f"/></radialGradient></defs>
+    <circle cx="32" cy="30" r="28" fill="url(#pot-t)"/><circle cx="32" cy="30" r="24" fill="#20262e"/>
+    <circle cx="32" cy="30" r="12.5" fill="url(#potk-t)"/><line x1="32" y1="30" x2="32" y2="20" stroke="#fff" stroke-width="2.4"/>
+    <circle cx="18" cy="66" r="2.6" fill="url(#gold)"/><circle cx="32" cy="66" r="2.6" fill="url(#gold)"/><circle cx="46" cy="66" r="2.6" fill="url(#gold)"/></svg>`;}
+});
+
+const BUZZER = ()=>({
+  name:'Buzzer', sub:'Piezo', w:54, h:62,
+  pins:[{name:'+',x:21,y:58,kind:'gpio'},{name:'-',x:33,y:58,kind:'gnd'}],
+  body(inst){
+    const act = inst.buzzing;
+    let waves='';
+    if(act){ for(let i=0;i<3;i++){
+      waves+=`<circle cx="27" cy="26" r="${20+i*7}" fill="none" stroke="#7ee7ff" stroke-width="1.6" opacity="0">
+        <animate attributeName="opacity" values="0.8;0" dur="0.9s" begin="${i*0.3}s" repeatCount="indefinite"/>
+        <animate attributeName="r" values="${20+i*7};${30+i*7}" dur="0.9s" begin="${i*0.3}s" repeatCount="indefinite"/></circle>`; } }
+    return `
+    <rect x="19" y="44" width="3" height="14" rx="1.4" fill="url(#lead)"/>
+    <rect x="31" y="44" width="3" height="14" rx="1.4" fill="url(#lead)"/>
+    <g filter="url(#fDrop)"><circle cx="27" cy="26" r="24" fill="url(#buzzer)" stroke="#000" stroke-width="1"/></g>
+    <circle cx="27" cy="26" r="24" fill="none" stroke="#3a3d42" stroke-width="0.8" opacity="0.6"/>
+    <circle cx="27" cy="26" r="14" fill="url(#brass)"/>
+    <circle cx="27" cy="26" r="14" fill="none" stroke="#7c5a16" stroke-width="0.8"/>
+    <circle cx="27" cy="26" r="6" fill="#c9cdd2"/>
+    <circle cx="27" cy="26" r="6" fill="none" stroke="#8a8f96" stroke-width="0.8"/>
+    <circle cx="27" cy="26" r="1.6" fill="#5a5f66"/>
+    <text x="40" y="16" font-size="9" fill="#f85149" font-family="Arial" font-weight="bold">+</text>
+    ${glare(19,17,5,4,0.45)}
+    ${waves}`;
+  },
+  thumb(){return `<svg width="44" height="44" viewBox="0 0 54 62"><defs>
+    <radialGradient id="buz-t" cx="36%" cy="30%" r="80%"><stop offset="0%" stop-color="#4d535b"/><stop offset="100%" stop-color="#0e0f11"/></radialGradient></defs>
+    <circle cx="27" cy="26" r="24" fill="url(#buz-t)"/><circle cx="27" cy="26" r="14" fill="url(#brass)"/>
+    <circle cx="27" cy="26" r="6" fill="#c9cdd2"/><text x="40" y="16" font-size="9" fill="#f85149" font-weight="bold">+</text>
+    ${glare(19,17,5,4,0.45)}</svg>`;}
+});
+
+/* ---------- ESP32 dev board ---------- */
+const ESP_PINS_L = ['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'];
+const ESP_PINS_R = ['D23','D22','TX0','RX0','D21','GND','D19','D18','D5','TX2','RX2','D4','D0','D2','D15'];
+const ESP_GPIO = {
+  EN:{kind:'sig'},VP:{gpio:36,kind:'analog'},VN:{gpio:39,kind:'analog'},
+  D34:{gpio:34,kind:'analog'},D35:{gpio:35,kind:'analog'},D32:{gpio:32,kind:'analog'},D33:{gpio:33,kind:'analog'},
+  D25:{gpio:25,kind:'gpio'},D26:{gpio:26,kind:'gpio'},D27:{gpio:27,kind:'gpio'},D14:{gpio:14,kind:'gpio'},
+  D12:{gpio:12,kind:'gpio'},D13:{gpio:13,kind:'gpio'},GND:{kind:'gnd'},VIN:{kind:'pwr'},
+  D23:{gpio:23,kind:'gpio'},D22:{gpio:22,kind:'gpio'},TX0:{gpio:1,kind:'gpio'},RX0:{gpio:3,kind:'gpio'},
+  D21:{gpio:21,kind:'gpio'},D19:{gpio:19,kind:'gpio'},D18:{gpio:18,kind:'gpio'},D5:{gpio:5,kind:'gpio'},
+  TX2:{gpio:17,kind:'gpio'},RX2:{gpio:16,kind:'gpio'},D4:{gpio:4,kind:'gpio'},D0:{gpio:0,kind:'gpio'},
+  D2:{gpio:2,kind:'gpio'},D15:{gpio:15,kind:'gpio'},
+};
+const ESP_W=152, ESP_TOP=34, ESP_PITCH=21.4;
+const ESP32 = ()=>{
+  const pins=[];
+  ESP_PINS_L.forEach((lab,i)=>pins.push({name:lab+'_L',label:lab,x:12,y:ESP_TOP+i*ESP_PITCH,kind:ESP_GPIO[lab].kind,gpio:ESP_GPIO[lab].gpio}));
+  ESP_PINS_R.forEach((lab,i)=>pins.push({name:lab+'_R',label:lab,x:ESP_W-12,y:ESP_TOP+i*ESP_PITCH,kind:ESP_GPIO[lab].kind,gpio:ESP_GPIO[lab].gpio}));
+  const h = ESP_TOP + 15*ESP_PITCH + 16;
+  return {
+    name:'ESP32', sub:'WROOM-32 DevKit', w:ESP_W, h:h, pins,
+    body(inst){
+      const led2 = espPinHigh(2);
+      let pads='';
+      pins.forEach(p=>{
+        const lx = p.x<ESP_W/2 ? p.x+9 : p.x-9;
+        const anchor = p.x<ESP_W/2 ? 'start':'end';
+        pads+=`<rect x="${p.x-7}" y="${p.y-7}" width="14" height="14" rx="2.5" fill="#0a3018"/>
+          <circle cx="${p.x}" cy="${p.y}" r="5.6" fill="url(#goldRing)"/>
+          <circle cx="${p.x}" cy="${p.y}" r="2.4" fill="#1c2a16"/>
+          <text x="${lx}" y="${p.y+3}" font-size="7.4" fill="#eef3ee" text-anchor="${anchor}" font-family="monospace">${p.label}</text>`;
+      });
+      let traces='';
+      for(let i=0;i<6;i++){ const y=70+i*34;
+        traces+=`<path d="M30,${y} H${ESP_W-30}" stroke="#1c7a44" stroke-width="1.4" opacity="0.32"/>`; }
+      traces+=`<path d="M40,60 V${h-60}" stroke="#1c7a44" stroke-width="1.4" opacity="0.28"/>
+               <path d="M${ESP_W-40},60 V${h-60}" stroke="#1c7a44" stroke-width="1.4" opacity="0.28"/>`;
+      let ant='M30,12 '; for(let i=0;i<6;i++){ ant+= 'l5,-6 l5,6 '; }
+      return `
+      <g filter="url(#fDrop)"><rect x="2" y="2" width="${ESP_W-4}" height="${h-4}" rx="8" fill="url(#greenPcb)" stroke="#072a14" stroke-width="1.2"/></g>
+      <rect x="2" y="2" width="${ESP_W-4}" height="4" rx="2" fill="#fff" opacity="0.08"/>
+      ${traces}
+      <path d="${ant}" fill="none" stroke="#cfd6df" stroke-width="1.6" opacity="0.85"/>
+      <g filter="url(#fDrop)"><rect x="22" y="26" width="${ESP_W-44}" height="92" rx="4" fill="url(#shieldCan)" stroke="#5a626b" stroke-width="1"/></g>
+      <rect x="24" y="28" width="${ESP_W-48}" height="88" rx="3" fill="none" stroke="#fff" stroke-opacity="0.25" stroke-width="0.8"/>
+      <rect x="26" y="30" width="${ESP_W-52}" height="10" rx="2" fill="#fff" opacity="0.18"/>
+      <text x="${ESP_W/2}" y="64" font-size="9.5" fill="#3a3f45" text-anchor="middle" font-family="Arial" font-weight="bold" letter-spacing="0.5">ESP32</text>
+      <text x="${ESP_W/2}" y="78" font-size="7" fill="#4a5057" text-anchor="middle" font-family="Arial" letter-spacing="1">WROOM-32</text>
+      <rect x="${ESP_W-44}" y="92" width="18" height="18" fill="#2a2d31"/>
+      <rect x="${ESP_W-42}" y="94" width="14" height="14" fill="#cfd6df" opacity="0.5"/>
+      <g filter="url(#fDrop)"><rect x="28" y="${h-118}" width="26" height="16" rx="1.5" fill="url(#icBody)"/></g>
+      ${icLegs(28,h-118,26,16)}
+      <text x="41" y="${h-107}" font-size="4.4" fill="#9aa0a8" text-anchor="middle" font-family="monospace">1117</text>
+      <g filter="url(#fDrop)"><rect x="${ESP_W-58}" y="${h-122}" width="30" height="20" rx="1.5" fill="url(#icBody)"/></g>
+      ${icLegs(ESP_W-58,h-122,30,20)}
+      <text x="${ESP_W-43}" y="${h-110}" font-size="4.4" fill="#9aa0a8" text-anchor="middle" font-family="monospace">CH340</text>
+      ${tactBtn(30,h-72,'EN')} ${tactBtn(ESP_W-50,h-72,'BOOT')}
+      ${tinyLed(64,h-70,'#f85149',true)}
+      ${tinyLed(ESP_W-64,h-70,'#3a7bf0',led2)}
+      <text x="64" y="${h-58}" font-size="4.6" fill="#cfe0cf" text-anchor="middle" font-family="monospace">PWR</text>
+      <text x="${ESP_W-64}" y="${h-58}" font-size="4.6" fill="#cfe0cf" text-anchor="middle" font-family="monospace">D2</text>
+      <g filter="url(#fDrop)"><rect x="${ESP_W/2-22}" y="${h-22}" width="44" height="22" rx="9" fill="url(#metalCan)" stroke="#3a3f45" stroke-width="1"/></g>
+      <rect x="${ESP_W/2-16}" y="${h-17}" width="32" height="12" rx="6" fill="#15171a"/>
+      <rect x="${ESP_W/2-12}" y="${h-13}" width="24" height="4" rx="2" fill="url(#gold)" opacity="0.85"/>
+      ${pads}`;
+    },
+    thumb(){return `<svg width="40" height="52" viewBox="0 0 ${ESP_W} ${h}" preserveAspectRatio="xMidYMid meet"><defs>
+      <linearGradient id="esp-t" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#176b3a"/><stop offset="100%" stop-color="#0a3a1c"/></linearGradient>
+      <linearGradient id="sh-t" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e9edf1"/><stop offset="100%" stop-color="#646c75"/></linearGradient></defs>
+      <rect x="2" y="2" width="${ESP_W-4}" height="${h-4}" rx="8" fill="url(#esp-t)"/>
+      <rect x="22" y="26" width="${ESP_W-44}" height="92" rx="4" fill="url(#sh-t)"/>
+      <text x="${ESP_W/2}" y="72" font-size="14" fill="#3a3f45" text-anchor="middle" font-weight="bold">ESP32</text>
+      <rect x="${ESP_W/2-22}" y="${h-22}" width="44" height="22" rx="9" fill="#888"/></svg>`;}
+  };
+};
+function icLegs(x,y,w,h){ let s=''; const n=Math.max(3,Math.floor(w/6));
+  for(let i=0;i<n;i++){ const lx=x+4+i*(w-8)/(n-1);
+    s+=`<rect x="${lx-1.4}" y="${y-3}" width="2.8" height="3" fill="#c9cdd2"/><rect x="${lx-1.4}" y="${y+h}" width="2.8" height="3" fill="#c9cdd2"/>`; }
+  return s; }
+function tactBtn(x,y,label){ return `
+  <rect x="${x-3}" y="${y-3}" width="6" height="3" fill="#cfd6df"/><rect x="${x+15}" y="${y-3}" width="6" height="3" fill="#cfd6df"/>
+  <rect x="${x-3}" y="${y+12}" width="6" height="3" fill="#cfd6df"/><rect x="${x+15}" y="${y+12}" width="6" height="3" fill="#cfd6df"/>
+  <rect x="${x}" y="${y}" width="18" height="12" rx="2" fill="url(#btnBody)" stroke="#000" stroke-width="0.5"/>
+  <circle cx="${x+9}" cy="${y+6}" r="3.4" fill="#cfd6df"/><circle cx="${x+9}" cy="${y+6}" r="3.4" fill="none" stroke="#777" stroke-width="0.5"/>
+  <text x="${x+9}" y="${y+24}" font-size="4.6" fill="#cfe0cf" text-anchor="middle" font-family="monospace">${label}</text>`; }
+function tinyLed(x,y,col,on){ return `
+  <defs><radialGradient id="tl-${x}-${y}" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fff"/>
+    <stop offset="40%" stop-color="${col}"/><stop offset="100%" stop-color="#000" stop-opacity="0.7"/></radialGradient></defs>
+  ${on?`<circle cx="${x}" cy="${y}" r="9" fill="${col}" opacity="0.55" filter="url(#fGlow)"/>`:''}
+  <circle cx="${x}" cy="${y}" r="4" fill="url(#tl-${x}-${y})" stroke="#000" stroke-opacity="0.4" stroke-width="0.5"/>
+  ${glare(x-1.3,y-1.3,1.3,1,0.7)}`; }
+
+/* ---------- Component registry ---------- */
+const REGISTRY = {
+  'led-red':()=>LED('red'), 'led-green':()=>LED('green'), 'led-blue':()=>LED('blue'),
+  'res-220':()=>RESISTOR('220'), 'res-1k':()=>RESISTOR('1k'), 'res-10k':()=>RESISTOR('10k'),
+  'hcsr04':HCSR04, 'dht11':DHT11, 'button':BUTTON, 'ldr':LDR, 'pot':POT, 'buzzer':BUZZER, 'esp32':ESP32,
+};
+const PALETTE_ORDER = ['esp32','led-red','led-green','led-blue','res-220','res-1k','res-10k',
+  'pot','button','ldr','buzzer','dht11','hcsr04'];
+
+/* ============================================================================
+   STATE
+   ========================================================================== */
+let comps = [], wires = [], nextId = 1;
+let mode = 'select', selected = null, selectedWire = null, wireStart = null, simRunning = false;
 const svg = document.getElementById('canvas-svg');
-const canvasWrap = document.getElementById('canvas-wrap');
-let wirePreviewEl = null;
+const espState = {};
+function espPinHigh(g){ return espState[g]===1; }
 
-// ═══════════════════════════════════════════════
-//  ESP32 PIN DEFINITIONS
-// ═══════════════════════════════════════════════
-const ESP32_PINS = {
-  left: [
-    { label: '3V3', gpio: null, type: 'power' },
-    { label: 'GND', gpio: null, type: 'gnd' },
-    { label: 'D15', gpio: 15, type: 'io', adc: 'ADC2', touch: true },
-    { label: 'D2',  gpio: 2,  type: 'io', led: true, adc: 'ADC2', touch: true },
-    { label: 'D4',  gpio: 4,  type: 'io', adc: 'ADC2', touch: true },
-    { label: 'D16', gpio: 16, type: 'io', uart: 'RX2' },
-    { label: 'D17', gpio: 17, type: 'io', uart: 'TX2' },
-    { label: 'D5',  gpio: 5,  type: 'io', spi: 'CS0' },
-    { label: 'D18', gpio: 18, type: 'io', spi: 'CLK' },
-    { label: 'D19', gpio: 19, type: 'io', spi: 'MISO' },
-    { label: 'D21', gpio: 21, type: 'io', i2c: 'SDA' },
-    { label: 'RX0', gpio: 3,  type: 'io', uart: 'RX0' },
-    { label: 'TX0', gpio: 1,  type: 'io', uart: 'TX0' },
-    { label: 'D22', gpio: 22, type: 'io', i2c: 'SCL' },
-    { label: 'D23', gpio: 23, type: 'io', spi: 'MOSI' },
-  ],
-  right: [
-    { label: 'VIN', gpio: null, type: 'power' },
-    { label: 'GND', gpio: null, type: 'gnd' },
-    { label: 'D13', gpio: 13, type: 'io', adc: 'ADC2' },
-    { label: 'D12', gpio: 12, type: 'io', adc: 'ADC2', touch: true },
-    { label: 'D14', gpio: 14, type: 'io', adc: 'ADC2', touch: true },
-    { label: 'D27', gpio: 27, type: 'io', adc: 'ADC2', touch: true },
-    { label: 'D26', gpio: 26, type: 'io', adc: 'ADC2', dac: 2 },
-    { label: 'D25', gpio: 25, type: 'io', adc: 'ADC2', dac: 1 },
-    { label: 'D33', gpio: 33, type: 'io', adc: 'ADC1', touch: true },
-    { label: 'D32', gpio: 32, type: 'io', adc: 'ADC1', touch: true },
-    { label: 'D35', gpio: 35, type: 'input_only', adc: 'ADC1' },
-    { label: 'D34', gpio: 34, type: 'input_only', adc: 'ADC1' },
-    { label: 'VN',  gpio: 39, type: 'input_only', adc: 'ADC1' },
-    { label: 'VP',  gpio: 36, type: 'input_only', adc: 'ADC1' },
-    { label: 'EN',  gpio: null, type: 'special' },
-  ]
-};
-
-// ═══════════════════════════════════════════════
-//  COMPONENT DEFINITIONS
-// ═══════════════════════════════════════════════
-const COMP_DEFS = {
-  led_red:   { name: 'LED (Red)',   color: '#e74c3c', glowColor: '#ff000088', pins: [{id:'A',label:'A+'},{id:'K',label:'K−'}], w:50, h:60 },
-  led_green: { name: 'LED (Green)', color: '#2ecc71', glowColor: '#00ff0088', pins: [{id:'A',label:'A+'},{id:'K',label:'K−'}], w:50, h:60 },
-  led_blue:  { name: 'LED (Blue)',  color: '#3498db', glowColor: '#0044ff88', pins: [{id:'A',label:'A+'},{id:'K',label:'K−'}], w:50, h:60 },
-  resistor:  { name: 'Resistor',   color: '#c0a060', pins: [{id:'1',label:'1'},{id:'2',label:'2'}], w:70, h:30, value: 220 },
-  ultrasonic:{ name: 'HC-SR04',    color: '#2c3e50', pins: [{id:'VCC',label:'VCC'},{id:'TRIG',label:'TRIG'},{id:'ECHO',label:'ECHO'},{id:'GND',label:'GND'}], w:90, h:55 },
-  ldr:       { name: 'LDR',        color: '#e8d5a3', pins: [{id:'1',label:'1'},{id:'2',label:'2'}], w:50, h:50, value: 50 },
-  button:    { name: 'Button',     color: '#2c3e50', pins: [{id:'1',label:'1'},{id:'2',label:'2'}], w:50, h:50 },
-  dht11:     { name: 'DHT11',      color: '#2980b9', pins: [{id:'VCC',label:'VCC'},{id:'DATA',label:'DATA'},{id:'GND',label:'GND'}], w:55, h:65 },
-  potentiometer:{ name: 'Potentiometer', color: '#2c3e50', pins: [{id:'GND',label:'GND'},{id:'OUT',label:'OUT'},{id:'VCC',label:'VCC'}], w:55, h:55, value: 512 },
-  buzzer:    { name: 'Buzzer',     color: '#2c3e50', pins: [{id:'+',label:'+'},{id:'-',label:'−'}], w:50, h:50 },
-  gnd_rail:  { name: 'GND Rail',   color: '#444', pins: [{id:'1',label:'G'},{id:'2',label:'G'},{id:'3',label:'G'},{id:'4',label:'G'}], w:20, h:80 },
-  vcc_rail:  { name: '3.3V Rail',  color: '#c0392b', pins: [{id:'1',label:'+'},{id:'2',label:'+'},{id:'3',label:'+'},{id:'4',label:'+'}], w:20, h:80 },
-};
-
-// ═══════════════════════════════════════════════
-//  ESP32 RENDER
-// ═══════════════════════════════════════════════
-const CHIP_X = 300, CHIP_Y = 80;
-const CHIP_W = 140, CHIP_PIN_H = 20, CHIP_SIDE_PINS = 15;
-const CHIP_H = CHIP_PIN_H * CHIP_SIDE_PINS + 20;
-
-function getPinCoord(side, idx) {
-  if (side === 'left') {
-    return { x: CHIP_X, y: CHIP_Y + 10 + idx * CHIP_PIN_H + CHIP_PIN_H / 2 };
-  } else {
-    return { x: CHIP_X + CHIP_W, y: CHIP_Y + 10 + idx * CHIP_PIN_H + CHIP_PIN_H / 2 };
-  }
+/* ============================================================================
+   PALETTE
+   ========================================================================== */
+function buildPalette(){
+  const list = document.getElementById('palette-list'); list.innerHTML='';
+  PALETTE_ORDER.forEach(type=>{
+    const def = REGISTRY[type]();
+    const el = document.createElement('div');
+    el.className='pal-item'; el.dataset.type=type;
+    el.innerHTML=`<div class="pal-thumb">${def.thumb()}</div>
+      <div class="pal-meta"><b>${def.name}</b><span>${def.sub||''}</span></div>`;
+    el.addEventListener('pointerdown', e=>startPaletteDrag(e,type));
+    list.appendChild(el);
+  });
 }
 
-function renderESP32() {
-  const g = svgEl('g', { class: 'esp32-chip', id: 'esp32', transform: `translate(0,0)` });
-
-  const boardW = CHIP_W + 80, boardH = CHIP_H + 20;
-  const boardX = CHIP_X - 40, boardY = CHIP_Y - 10;
-
-  // PCB board shadow
-  g.appendChild(svgEl('rect', { x: boardX+3, y: boardY+3, width: boardW, height: boardH, rx: 7, fill: '#000', opacity: '0.5' }));
-
-  // PCB board with realistic green color
-  g.appendChild(svgEl('rect', { x: boardX, y: boardY, width: boardW, height: boardH, rx: 6, fill: 'url(#pcbGrad)', stroke: '#0d200d', 'stroke-width': 1.5 }));
-
-  // PCB silkscreen texture lines (subtle)
-  for (let yy = boardY + 10; yy < boardY + boardH; yy += 20) {
-    g.appendChild(svgEl('line', { x1: boardX, y1: yy, x2: boardX + boardW, y2: yy, stroke: '#1e401e', 'stroke-width': 0.3, opacity: '0.4' }));
+/* palette drag → drop */
+let dragType=null;
+function startPaletteDrag(e,type){
+  e.preventDefault(); dragType=type;
+  const def=REGISTRY[type]();
+  const ghost=document.getElementById('drag-ghost');
+  ghost.setAttribute('viewBox',`0 0 ${def.w} ${def.h}`);
+  const gw=Math.min(def.w,110), gh=Math.min(def.h,110);
+  ghost.setAttribute('width', gw); ghost.setAttribute('height', gh);
+  ghost.innerHTML = sharedDefs()+ def.body({id:'ghost',type});
+  ghost.style.display='block'; moveGhost(e);
+  window.addEventListener('pointermove',moveGhost);
+  window.addEventListener('pointerup',dropGhost,{once:true});
+}
+function moveGhost(e){
+  const g=document.getElementById('drag-ghost');
+  const w=parseFloat(g.getAttribute('width')), h=parseFloat(g.getAttribute('height'));
+  g.style.left=(e.clientX-w/2)+'px'; g.style.top=(e.clientY-h/2)+'px';
+}
+function dropGhost(e){
+  window.removeEventListener('pointermove',moveGhost);
+  document.getElementById('drag-ghost').style.display='none';
+  const rect=svg.getBoundingClientRect();
+  if(e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom){
+    const def=REGISTRY[dragType]();
+    addComp(dragType, e.clientX-rect.left-def.w/2, e.clientY-rect.top-def.h/2);
   }
+  dragType=null;
+}
+function addComp(type,x,y){
+  const def=REGISTRY[type]();
+  const c={id:'c'+(nextId++), type, def, x:Math.max(4,x), y:Math.max(4,y), rot:0};
+  if(type.startsWith('res-')) c.value=type.split('-')[1];
+  if(type==='pot') c.val=2048;
+  if(type==='button') c.color='#e8412f';
+  comps.push(c); render(); selectComp(c.id);
+  return c;
+}
 
-  // Mounting holes at corners
-  const holes = [[boardX+8,boardY+8],[boardX+boardW-8,boardY+8],[boardX+8,boardY+boardH-8],[boardX+boardW-8,boardY+boardH-8]];
-  holes.forEach(([hx,hy]) => {
-    g.appendChild(svgEl('circle', { cx: hx, cy: hy, r: 4, fill: '#0d1a0d', stroke: '#0a140a', 'stroke-width': 1.5 }));
-    g.appendChild(svgEl('circle', { cx: hx, cy: hy, r: 2, fill: '#040a04' }));
-    g.appendChild(svgEl('circle', { cx: hx-1, cy: hy-1, r: 0.8, fill: '#2a4a2a', opacity: '0.5' }));
+/* ============================================================================
+   RENDER
+   ========================================================================== */
+function instWrapper(c){
+  let pinDots='';
+  c.def.pins.forEach(p=>{
+    pinDots+=`<circle class="pin" data-c="${c.id}" data-p="${p.name}" cx="${p.x}" cy="${p.y}" r="7" fill="transparent"/>`;
   });
+  return `<g class="comp-body" transform="rotate(${c.rot||0} ${c.def.w/2} ${c.def.h/2})">
+    ${c.def.body(c)} ${pinDots}
+    <rect class="selbox" x="-5" y="-5" width="${c.def.w+10}" height="${c.def.h+10}" rx="6"
+      fill="none" stroke="#3b9eff" stroke-width="1.5" stroke-dasharray="5 4"/>
+  </g>`;
+}
+function render(){
+  let s = sharedDefs();
+  s += `<rect x="0" y="0" width="100%" height="100%" fill="url(#dotgrid)"/>`;
+  wires.forEach(w=>{ s+=renderWire(w); });
+  if(wireStart){ s+=`<circle cx="${wireStart.x}" cy="${wireStart.y}" r="5" fill="#3b9eff" opacity="0.7"/>`; }
+  comps.forEach(c=>{
+    s+=`<g class="comp-g ${selected===c.id?'selected':''}" data-comp-id="${c.id}"
+      transform="translate(${c.x},${c.y})">${instWrapper(c)}</g>`;
+  });
+  svg.innerHTML=s;
+}
+function pinWorld(compId,pinName){
+  const c=comps.find(x=>x.id===compId); if(!c) return null;
+  const p=c.def.pins.find(x=>x.name===pinName); if(!p) return null;
+  let px=p.x, py=p.y;
+  if(c.rot){ const cx=c.def.w/2, cy=c.def.h/2, a=c.rot*Math.PI/180, dx=px-cx, dy=py-cy;
+    px=cx+dx*Math.cos(a)-dy*Math.sin(a); py=cy+dx*Math.sin(a)+dy*Math.cos(a); }
+  return {x:c.x+px, y:c.y+py};
+}
+function renderWire(w){
+  const a=pinWorld(...w.from.split(':')), b=pinWorld(...w.to.split(':'));
+  if(!a||!b) return '';
+  const dx=b.x-a.x, c1x=a.x+dx*0.5, c2x=b.x-dx*0.5;
+  const sel = selectedWire===w.id;
+  const path=`M${a.x},${a.y} C${c1x},${a.y} ${c2x},${b.y} ${b.x},${b.y}`;
+  return `<g data-wire-id="${w.id}" style="cursor:pointer;">
+    ${sel?`<path d="${path}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.35"/>`:''}
+    <path d="${path}" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round" opacity="0.001"/>
+    <path d="${path}" fill="none" stroke="${w.color}" stroke-width="3.4" stroke-linecap="round" filter="url(#fWire)"/>
+    <path d="${path}" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.22"/>
+    <circle cx="${a.x}" cy="${a.y}" r="3.2" fill="${w.color}" stroke="#000" stroke-opacity="0.4"/>
+    <circle cx="${b.x}" cy="${b.y}" r="3.2" fill="${w.color}" stroke="#000" stroke-opacity="0.4"/>
+  </g>`;
+}
 
-  // ESP-WROOM-32 Module
-  const modW = 92, modH = 52;
-  const modX = CHIP_X + (CHIP_W - modW) / 2, modY = CHIP_Y + 28;
-
-  // Module shadow
-  g.appendChild(svgEl('rect', { x: modX+2, y: modY+2, width: modW, height: modH, rx: 3, fill: '#000', opacity: '0.4' }));
-
-  // Module body (metallic shielding can)
-  g.appendChild(svgEl('rect', { x: modX, y: modY, width: modW, height: modH, rx: 3, fill: 'url(#moduleGrad)', stroke: '#3a6a4a', 'stroke-width': 1.2 }));
-
-  // Module top highlight
-  g.appendChild(svgEl('rect', { x: modX+1, y: modY+1, width: modW-2, height: 8, rx: 2, fill: '#ffffff', opacity: '0.04' }));
-
-  // Antenna cutout area (right side of module)
-  g.appendChild(svgEl('rect', { x: modX+modW-16, y: modY-8, width: 14, height: modH+12, rx: 2, fill: '#163020', stroke: '#254035', 'stroke-width': 0.5 }));
-  // Antenna trace lines
-  for (let aa = 0; aa < 5; aa++) {
-    g.appendChild(svgEl('line', { x1: modX+modW-14, y1: modY-5+aa*4, x2: modX+modW-4, y2: modY-5+aa*4, stroke: '#d4a83244', 'stroke-width': 0.4 }));
+/* ============================================================================
+   INTERACTION
+   ========================================================================== */
+function setMode(m){
+  mode=m; wireStart=null;
+  ['select','wire','delete'].forEach(x=>document.getElementById('m-'+x).classList.toggle('active',x===m));
+  svg.style.cursor = m==='wire'?'crosshair':(m==='delete'?'not-allowed':'default');
+  render();
+}
+let drag=null;
+svg.addEventListener('pointerdown', e=>{
+  const pin = e.target.closest('.pin');
+  const wireEl = e.target.closest('[data-wire-id]');
+  const compEl = e.target.closest('[data-comp-id]');
+  if(mode==='wire'){ if(pin) handleWirePin(pin.dataset.c, pin.dataset.p); return; }
+  if(mode==='delete'){
+    if(wireEl){ wires=wires.filter(w=>w.id!==wireEl.dataset.wireId); render(); return; }
+    if(compEl){ deleteComp(compEl.dataset.compId); return; }
+    return;
   }
+  if(wireEl && !compEl){ selectWire(wireEl.dataset.wireId); return; }
+  if(compEl){
+    const cid=compEl.dataset.compId, c=comps.find(x=>x.id===cid);
+    selectComp(cid);
+    if(c.def.knob){
+      const rect=svg.getBoundingClientRect();
+      const lx=e.clientX-rect.left-c.x, ly=e.clientY-rect.top-c.y;
+      if(Math.hypot(lx-32,ly-30)<26){ drag={potId:cid}; potDrag(e);
+        window.addEventListener('pointermove',potDrag);
+        window.addEventListener('pointerup',endDrag,{once:true}); return; }
+    }
+    if(c.def.name==='Push Button'){ c.pressed=true; render();
+      window.addEventListener('pointerup',()=>{ c.pressed=false; render(); },{once:true}); }
+    const rect=svg.getBoundingClientRect();
+    drag={compId:cid, ox:e.clientX-rect.left-c.x, oy:e.clientY-rect.top-c.y, moved:false};
+    window.addEventListener('pointermove',moveDrag);
+    window.addEventListener('pointerup',endDrag,{once:true});
+  } else { selectComp(null); selectWire(null); }
+});
+function moveDrag(e){
+  if(!drag||!drag.compId) return;
+  const c=comps.find(x=>x.id===drag.compId); if(!c) return;
+  const rect=svg.getBoundingClientRect();
+  c.x=Math.round(e.clientX-rect.left-drag.ox); c.y=Math.round(e.clientY-rect.top-drag.oy);
+  drag.moved=true; render();
+}
+function potDrag(e){
+  const c=comps.find(x=>x.id===drag.potId); if(!c) return;
+  const rect=svg.getBoundingClientRect();
+  const lx=e.clientX-rect.left-c.x-32, ly=e.clientY-rect.top-c.y-30;
+  let ang=Math.atan2(ly,lx)*180/Math.PI+90; if(ang<0)ang+=360;
+  let a=ang; if(a<135) a+=360; a=Math.max(135,Math.min(405,a));
+  c.val=Math.round((a-135)/270*4095);
+  render(); updateInspector(); updateReadouts();
+}
+function endDrag(){
+  drag=null;
+  window.removeEventListener('pointermove',moveDrag);
+  window.removeEventListener('pointermove',potDrag);
+  render();
+}
+function handleWirePin(compId,pin){
+  const wp=pinWorld(compId,pin);
+  if(!wireStart){ wireStart={compId,pin,...wp}; render(); return; }
+  if(wireStart.compId===compId && wireStart.pin===pin){ wireStart=null; render(); return; }
+  const from=`${wireStart.compId}:${wireStart.pin}`, to=`${compId}:${pin}`;
+  const color=wireColor(wireStart.compId,wireStart.pin, compId,pin);
+  wires.push({id:'w'+(nextId++), from, to, color});
+  wireStart=null; render(); updateReadouts();
+}
+function wireColor(c1,p1,c2,p2){
+  const ks=[pinKind(c1,p1),pinKind(c2,p2)];
+  if(ks.includes('pwr')) return '#f04438';
+  if(ks.includes('gnd')) return '#222831';
+  if(ks.includes('analog')) return '#e3b341';
+  const names=(p1+p2).toLowerCase();
+  if(/sda|scl|21|22/.test(names)) return '#3b82f6';
+  return '#3fb950';
+}
+function pinKind(compId,pin){
+  const c=comps.find(x=>x.id===compId); const p=c&&c.def.pins.find(x=>x.name===pin);
+  return p?p.kind:'sig';
+}
+function deleteComp(id){
+  comps=comps.filter(c=>c.id!==id);
+  wires=wires.filter(w=>!w.from.startsWith(id+':')&&!w.to.startsWith(id+':'));
+  if(selected===id) selectComp(null);
+  render(); updateReadouts();
+}
+function clearCanvas(){ comps=[]; wires=[]; selectComp(null); selectWire(null); render(); updateReadouts(); }
+function rotateSelected(){ const c=comps.find(x=>x.id===selected); if(c){ c.rot=(c.rot+90)%360; render(); } }
 
-  // Module label
-  addText(g, 'ESP-WROOM-32', modX + (modW-16) / 2, modY + 14, { 'text-anchor': 'middle', fill: '#7fcf9f', 'font-size': 6.5, 'font-family': 'monospace', 'font-weight': 'bold' });
-  addText(g, 'Wi-Fi + BT SoC', modX + (modW-16) / 2, modY + 24, { 'text-anchor': 'middle', fill: '#5a8a6a', 'font-size': 5.5, 'font-family': 'monospace' });
-  addText(g, 'ISM2.4G 802.11 b/g/n', modX + (modW-16) / 2, modY + 33, { 'text-anchor': 'middle', fill: '#4a7a5a', 'font-size': 4.5, 'font-family': 'monospace' });
-
-  // CE / FCC markings
-  addText(g, 'CE  FC  ©', modX + (modW-16) / 2, modY + 44, { 'text-anchor': 'middle', fill: '#4a7a5a', 'font-size': 5, 'font-family': 'serif' });
-
-  // USB-C connector (realistic)
-  const usbX = boardX + boardW / 2 - 12, usbY = boardY + boardH - 2;
-  g.appendChild(svgEl('rect', { x: usbX, y: usbY, width: 24, height: 10, rx: 4, fill: 'url(#usbGrad)', stroke: '#444', 'stroke-width': 1.2 }));
-  // USB inner port opening
-  g.appendChild(svgEl('rect', { x: usbX+3, y: usbY+2, width: 18, height: 6, rx: 2.5, fill: '#1a1a2a', stroke: '#333', 'stroke-width': 0.5 }));
-  // USB contacts
-  for (let uc = 0; uc < 4; uc++) {
-    g.appendChild(svgEl('rect', { x: usbX+5+uc*4, y: usbY+4, width: 2, height: 2, fill: '#c0a040', rx: '0.5' }));
+/* ============================================================================
+   SELECTION + INSPECTOR
+   ========================================================================== */
+function selectComp(id){ selected=id; if(id) selectedWire=null; render(); updateInspector(); }
+function selectWire(id){ selectedWire=id; if(id) selected=null; render(); updateInspector(); }
+function updateInspector(){
+  const empty=document.getElementById('empty-msg'), body=document.getElementById('prop-body');
+  if(selectedWire){
+    const w=wires.find(x=>x.id===selectedWire);
+    empty.style.display='none'; body.style.display='block';
+    body.innerHTML=`
+      <div class="prop-row"><label>Type</label><span style="color:var(--text)">Wire</span></div>
+      <div class="prop-row"><label>Color</label>
+        <input type="color" value="${w.color}" onchange="setWireColor('${w.id}',this.value)"></div>
+      <div class="prop-row"><label></label><button class="mini-btn danger" onclick="delWire('${w.id}')">Delete wire</button></div>`;
+    return;
   }
-
-  // BOOT button (realistic tact switch)
-  const bootX = boardX + 12, bootY = modY + 8;
-  g.appendChild(svgEl('rect', { x: bootX-2, y: bootY-2, width: 16, height: 10, rx: 2, fill: '#1a2a1a', stroke: '#2a4a2a', 'stroke-width': 0.5 }));
-  g.appendChild(svgEl('rect', { x: bootX, y: bootY, width: 12, height: 6, rx: 1.5, fill: '#2c3e50', stroke: '#3a5060', 'stroke-width': 0.8 }));
-  g.appendChild(svgEl('circle', { cx: bootX+6, cy: bootY+3, r: 2.5, fill: '#4a6070', stroke: '#5a7080', 'stroke-width': 0.5 }));
-  addText(g, 'BOOT', bootX+6, bootY+11, { 'text-anchor': 'middle', fill: '#6a8890', 'font-size': 5, 'font-family': 'monospace' });
-
-  // EN button
-  const enX = boardX + 12, enY = modY + 28;
-  g.appendChild(svgEl('rect', { x: enX-2, y: enY-2, width: 16, height: 10, rx: 2, fill: '#1a2a1a', stroke: '#2a4a2a', 'stroke-width': 0.5 }));
-  g.appendChild(svgEl('rect', { x: enX, y: enY, width: 12, height: 6, rx: 1.5, fill: '#2c3e50', stroke: '#3a5060', 'stroke-width': 0.8 }));
-  g.appendChild(svgEl('circle', { cx: enX+6, cy: enY+3, r: 2.5, fill: '#4a6070', stroke: '#5a7080', 'stroke-width': 0.5 }));
-  addText(g, 'EN', enX+6, enY+11, { 'text-anchor': 'middle', fill: '#6a8890', 'font-size': 5, 'font-family': 'monospace' });
-
-  // AMS1117 voltage regulator (realistic IC)
-  const vrX = boardX + 8, vrY = modY + 46;
-  g.appendChild(svgEl('rect', { x: vrX, y: vrY, width: 24, height: 16, rx: 2, fill: 'url(#chipGrad)', stroke: '#3a3a3a', 'stroke-width': 0.8 }));
-  g.appendChild(svgEl('rect', { x: vrX+1, y: vrY+1, width: 22, height: 5, rx: 1, fill: '#ffffff', opacity: '0.05' }));
-  addText(g, 'AMS', vrX+12, vrY+8, { 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: '#999', 'font-size': 5, 'font-family': 'monospace' });
-  addText(g, '1117', vrX+12, vrY+14, { 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: '#777', 'font-size': 4.5, 'font-family': 'monospace' });
-  // VR legs
-  for (let vl = 0; vl < 3; vl++) {
-    g.appendChild(svgEl('rect', { x: vrX+4+vl*8, y: vrY+16, width: 3, height: 5, fill: '#b8860b' }));
+  const c=comps.find(x=>x.id===selected);
+  if(!c){ empty.style.display='block'; body.style.display='none'; return; }
+  empty.style.display='none'; body.style.display='block';
+  let rows=`<div class="prop-row"><label>Component</label><span style="color:var(--text)">${c.def.name}</span></div>
+    <div class="prop-row"><label>Type</label><span style="color:var(--text2)">${c.def.sub||c.type}</span></div>`;
+  if(c.type.startsWith('res-')){
+    rows+=`<div class="prop-row"><label>Value</label><select onchange="setResVal('${c.id}',this.value)">
+      ${Object.keys(RES_VALUES).map(k=>`<option value="${k}" ${c.value===k?'selected':''}>${RES_VALUES[k].label}</option>`).join('')}
+    </select></div>`;
   }
-
-  // CH340C USB chip (realistic)
-  const chX = boardX + boardW - 36, chY = modY + 46;
-  g.appendChild(svgEl('rect', { x: chX, y: chY, width: 30, height: 20, rx: 2, fill: 'url(#chipGrad)', stroke: '#3a3a3a', 'stroke-width': 0.8 }));
-  g.appendChild(svgEl('rect', { x: chX+1, y: chY+1, width: 28, height: 6, rx: 1, fill: '#ffffff', opacity: '0.05' }));
-  // Pin 1 marker dot
-  g.appendChild(svgEl('circle', { cx: chX+3, cy: chY+3, r: 1, fill: '#fff', opacity: '0.3' }));
-  addText(g, 'CH340C', chX+15, chY+10, { 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: '#999', 'font-size': 5, 'font-family': 'monospace' });
-  addText(g, 'USB-TTL', chX+15, chY+17, { 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: '#666', 'font-size': 4, 'font-family': 'monospace' });
-  // Chip legs
-  for (let cl = 0; cl < 4; cl++) {
-    g.appendChild(svgEl('rect', { x: chX+3+cl*8, y: chY+20, width: 3, height: 4, fill: '#b8860b' }));
-    g.appendChild(svgEl('rect', { x: chX+3+cl*8, y: chY-4, width: 3, height: 4, fill: '#b8860b' }));
+  if(c.type==='button'){
+    rows+=`<div class="prop-row"><label>Cap color</label>
+      <input type="color" value="${c.color}" onchange="setBtnColor('${c.id}',this.value)"></div>`;
   }
-  g.appendChild(svgEl('rect', { x: chX-4, y: chY+4, width: 4, height: 3, fill: '#b8860b' }));
-  g.appendChild(svgEl('rect', { x: chX-4, y: chY+12, width: 4, height: 3, fill: '#b8860b' }));
-  g.appendChild(svgEl('rect', { x: chX+30, y: chY+4, width: 4, height: 3, fill: '#b8860b' }));
-  g.appendChild(svgEl('rect', { x: chX+30, y: chY+12, width: 4, height: 3, fill: '#b8860b' }));
+  if(c.type==='pot'){
+    rows+=`<div class="prop-row"><label>ADC value</label><span class="v">${c.val}</span></div>
+      <div class="prop-row"><label></label><span style="font-size:11px;color:var(--text3)">drag the knob to change</span></div>`;
+  }
+  rows+=`<div class="prop-row"><label>Position</label><span style="color:var(--text3);font-size:11px">${Math.round(c.x)}, ${Math.round(c.y)}</span></div>
+    <div class="prop-row"><label></label>
+      <span><button class="mini-btn" onclick="rotateSelected()">⟳ Rotate</button>
+      <button class="mini-btn danger" onclick="deleteComp('${c.id}')">Delete</button></span></div>`;
+  body.innerHTML=rows;
+}
+function setResVal(id,v){ const c=comps.find(x=>x.id===id); c.value=v; render(); updateInspector(); }
+function setBtnColor(id,v){ const c=comps.find(x=>x.id===id); c.color=v; render(); }
+function setWireColor(id,v){ const w=wires.find(x=>x.id===id); w.color=v; render(); }
+function delWire(id){ wires=wires.filter(w=>w.id!==id); selectWire(null); render(); updateReadouts(); }
 
-  // Power LED (realistic 3mm LED)
-  const pwrLedX = boardX + boardW - 18, pwrLedY = modY + 8;
-  const pwrLedGlow = svgEl('circle', { cx: pwrLedX, cy: pwrLedY, r: 8, fill: '#ff000033', id: 'pwr-led-glow', opacity: '0' });
-  g.appendChild(pwrLedGlow);
-  // LED base ring
-  g.appendChild(svgEl('circle', { cx: pwrLedX, cy: pwrLedY, r: 4.5, fill: '#8B0000', stroke: '#5a0000', 'stroke-width': 0.5 }));
-  // LED dome
-  const pwrLed = svgEl('circle', { cx: pwrLedX, cy: pwrLedY, r: 3.5, fill: 'url(#ledRedGrad)', id: 'pwr-led', style: 'transition: fill 0.2s' });
-  g.appendChild(pwrLed);
-  // LED specular highlight
-  g.appendChild(svgEl('ellipse', { cx: pwrLedX-1, cy: pwrLedY-1, rx: 1.5, ry: 1, fill: '#ffffff', opacity: '0.5' }));
-  addText(g, 'PWR', pwrLedX, pwrLedY + 9, { 'text-anchor': 'middle', fill: '#aa4444', 'font-size': 5, 'font-family': 'monospace' });
+/* ============================================================================
+   NET CONNECTIVITY → drive LEDs / buzzer
+   ========================================================================== */
+function buildNets(){
+  const parent={};
+  function find(a){ if(parent[a]===undefined)parent[a]=a; return parent[a]===a?a:(parent[a]=find(parent[a])); }
+  function uni(a,b){ parent[find(a)]=find(b); }
+  comps.forEach(c=>c.def.pins.forEach(p=>find(c.id+':'+p.name)));
+  wires.forEach(w=>uni(w.from,w.to));
+  return {find};
+}
+function netIsHigh(net,pinId){
+  const root=net.find(pinId); let high=false;
+  comps.forEach(c=>{ if(c.type!=='esp32') return;
+    c.def.pins.forEach(p=>{ if(net.find(c.id+':'+p.name)===root && p.gpio!=null && espPinHigh(p.gpio)) high=true; }); });
+  return high;
+}
+function updateLeds(){
+  const net=buildNets();
+  comps.forEach(c=>{
+    if(c.type.startsWith('led-')) c.lit = simRunning && netIsHigh(net,c.id+':A');
+    if(c.type==='buzzer')        c.buzzing = simRunning && netIsHigh(net,c.id+':+');
+  });
+  render();
+}
 
-  // D2/GPIO2 LED (realistic blue LED)
-  const d2LedX = boardX + boardW - 18, d2LedY = modY + 28;
-  const d2Glow = svgEl('circle', { cx: d2LedX, cy: d2LedY, r: 8, fill: '#0044ff22', id: 'gpio2-led-glow', opacity: '0' });
-  g.appendChild(d2Glow);
-  g.appendChild(svgEl('circle', { cx: d2LedX, cy: d2LedY, r: 4.5, fill: '#00008B', stroke: '#000066', 'stroke-width': 0.5 }));
-  const d2Led = svgEl('circle', { cx: d2LedX, cy: d2LedY, r: 3.5, fill: 'url(#ledBlueGrad)', id: 'gpio2-led', style: 'transition: fill 0.2s' });
-  g.appendChild(d2Led);
-  g.appendChild(svgEl('ellipse', { cx: d2LedX-1, cy: d2LedY-1, rx: 1.5, ry: 1, fill: '#ffffff', opacity: '0.4' }));
-  addText(g, 'D2', d2LedX, d2LedY + 9, { 'text-anchor': 'middle', fill: '#4466aa', 'font-size': 5, 'font-family': 'monospace' });
-
-  // Board label silkscreen
-  addText(g, 'ESP-32', boardX + boardW/2, boardY + 7, { 'text-anchor': 'middle', fill: '#2a5a2a', 'font-size': 7, 'font-family': 'monospace', 'font-weight': 'bold' });
-
-  // Copper trace hints around the board
-  g.appendChild(svgEl('rect', { x: boardX+6, y: boardY+16, width: boardW-12, height: 1, fill: '#d4a83222', rx: '0.5' }));
-  g.appendChild(svgEl('rect', { x: boardX+6, y: boardY+boardH-16, width: boardW-12, height: 1, fill: '#d4a83222', rx: '0.5' }));
-
-  // Left pin headers — realistic through-hole pads
-  ESP32_PINS.left.forEach((pin, i) => {
-    const py = CHIP_Y + 10 + i * CHIP_PIN_H + CHIP_PIN_H / 2;
-    const px = CHIP_X;
-
-    // PCB trace
-    g.appendChild(svgEl('line', { x1: boardX + 6, y1: py, x2: px, y2: py, stroke: '#d4a83233', 'stroke-width': 1.5 }));
-
-    // Through-hole pad (annular ring)
-    g.appendChild(svgEl('circle', { cx: boardX - 2, cy: py, r: 5, fill: '#d4a832', stroke: '#b8860b', 'stroke-width': 0.5 }));
-    g.appendChild(svgEl('circle', { cx: boardX - 2, cy: py, r: 2, fill: '#1a3a1a' }));
-
-    // Pin header male (silver pin)
-    g.appendChild(svgEl('rect', { x: boardX-6, y: py-1.5, width: 14, height: 3, fill: 'url(#leadGrad)', rx: '0.8' }));
-
-    // Clickable pad
-    const pad = svgEl('rect', { x: boardX - 10, y: py - 5, width: 10, height: 10, rx: 2, class: 'pin-pad', id: `pin-left-${i}`, 'data-side': 'left', 'data-idx': i, opacity: '0.01' });
-    pad.addEventListener('click', onPinClick);
-    pad.addEventListener('mouseenter', (e) => {
-      document.getElementById(`pin-left-${i}-vis`).style.filter = 'drop-shadow(0 0 3px #ffd700)';
-      showPinTooltip(pin, pad, px - 40, py);
+/* ============================================================================
+   ARDUINO INTERPRETER (lightweight subset)
+   ========================================================================== */
+let vmTimer=null, vmVars={}, loopStmts=[], loopIdx=0;
+function parseSketch(src){
+  let code=src.replace(/\/\/[^\n]*/g,'').replace(/\/\*[\s\S]*?\*\//g,'');
+  const defs={};
+  code.replace(/#define\s+(\w+)\s+([^\n]+)/g,(m,k,v)=>{ defs[k]=v.trim(); return ''; });
+  code=code.replace(/#define\s+\w+\s+[^\n]+/g,'');
+  // substitute defines, but never inside string/char literals
+  const keys=Object.keys(defs);
+  if(keys.length){
+    code=code.replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|([A-Za-z_]\w*)/g,(m,str,word)=>{
+      if(str) return str;
+      return defs[word]!==undefined?defs[word]:word;
     });
-    pad.addEventListener('mouseleave', () => {
-      document.getElementById(`pin-left-${i}-vis`).style.filter = '';
-      hideTooltip();
+  }
+  return {setup:statements(extractBody(code,'setup')), loop:statements(extractBody(code,'loop'))};
+}
+function extractBody(code,fn){
+  const i=code.indexOf('void '+fn); if(i<0) return '';
+  const b=code.indexOf('{',i); if(b<0)return ''; let depth=0;
+  for(let j=b;j<code.length;j++){ if(code[j]==='{')depth++; else if(code[j]==='}'){depth--; if(depth===0)return code.slice(b+1,j);} }
+  return '';
+}
+function statements(body){
+  return body.replace(/[{}]/g,' ').split(';').map(s=>s.trim())
+    .filter(s=>s && !/^(for|while|if|else|switch|case)\b/.test(s));
+}
+function vmEval(expr){
+  expr=String(expr).trim()
+    .replace(/\bHIGH\b/g,'1').replace(/\bLOW\b/g,'0').replace(/\btrue\b/g,'1').replace(/\bfalse\b/g,'0')
+    .replace(/\bINPUT_PULLUP\b/g,'2').replace(/\bINPUT\b/g,'0').replace(/\bOUTPUT\b/g,'1');
+  expr=expr.replace(/\b[A-Za-z_]\w*\b/g,(m)=> vmVars[m]!==undefined?vmVars[m]:m);
+  if(/^[-0-9+*/().\s]+$/.test(expr)){ try{ return Function('return ('+expr+')')(); }catch(e){ return 0; } }
+  const n=parseFloat(expr); return isNaN(n)?0:n;
+}
+function execStmt(s){
+  let m;
+  if((m=s.match(/digitalWrite\s*\(\s*([^,]+),\s*(.+)\)/))){
+    espState[vmEval(m[1])]=vmEval(m[2])?1:0; updateLeds(); return; }
+  if((m=s.match(/analogWrite\s*\(\s*([^,]+),\s*(.+)\)/))){
+    espState[vmEval(m[1])]=vmEval(m[2])>0?1:0; updateLeds(); return; }
+  if(s.match(/Serial\.println\s*\(/)){ serialPrint(serialArg(s.replace(/.*Serial\.println\s*\(([\s\S]*)\)\s*$/,'$1'))+'\n'); return; }
+  if(s.match(/Serial\.print\s*\(/)){ serialPrint(serialArg(s.replace(/.*Serial\.print\s*\(([\s\S]*)\)\s*$/,'$1'))); return; }
+  if(s.match(/Serial\.begin|pinMode/)) return;
+  if((m=s.match(/^(?:int|long|float|double|byte|bool|boolean|unsigned int|const int)?\s*([A-Za-z_]\w*)\s*=\s*(.+)$/))){
+    let rhs=m[2].replace(/analogRead\s*\(([^)]*)\)/g,(mm,pin)=>readAnalog(vmEval(pin)))
+                .replace(/digitalRead\s*\(([^)]*)\)/g,()=>'0');
+    vmVars[m[1]]=vmEval(rhs); return; }
+}
+function serialArg(a){
+  a=a.trim();
+  const sm=a.match(/^"((?:\\.|[^"\\])*)"$/);
+  if(sm) return sm[1].replace(/\\n/g,'\n').replace(/\\t/g,'\t');
+  a=a.replace(/analogRead\s*\(([^)]*)\)/g,(mm,pin)=>readAnalog(vmEval(pin)));
+  return String(vmEval(a));
+}
+function readAnalog(pin){
+  const net=buildNets(); let v=0;
+  comps.forEach(c=>{ if(c.type!=='pot')return;
+    const wroot=net.find(c.id+':W');
+    comps.forEach(e=>{ if(e.type!=='esp32')return;
+      e.def.pins.forEach(p=>{ if(p.gpio===pin && net.find(e.id+':'+p.name)===wroot) v=c.val; }); });
+  });
+  return v;
+}
+
+/* ============================================================================
+   SIMULATION CONTROL
+   ========================================================================== */
+function toggleSim(){ simRunning?stopSim():startSim(); }
+function startSim(){
+  simRunning=true;
+  const rb=document.getElementById('run-btn'); rb.textContent='■ Stop'; rb.classList.add('on');
+  document.getElementById('sim-dot').classList.add('on');
+  document.getElementById('sim-status').textContent='Running';
+  for(const k in espState) delete espState[k];
+  vmVars={};
+  const sketch=parseSketch(document.getElementById('code').value);
+  sketch.setup.forEach(execStmt);
+  loopStmts=sketch.loop; loopIdx=0;
+  runVmStep(); startSensors(); updateLeds(); updateReadouts();
+}
+function stopSim(){
+  simRunning=false;
+  const rb=document.getElementById('run-btn'); rb.textContent='▶ Run'; rb.classList.remove('on');
+  document.getElementById('sim-dot').classList.remove('on');
+  document.getElementById('sim-status').textContent='Idle';
+  clearTimeout(vmTimer); stopSensors();
+  for(const k in espState) delete espState[k];
+  updateLeds(); updateReadouts();
+}
+function runVmStep(){
+  if(!simRunning) return;
+  if(loopStmts.length===0){ vmTimer=setTimeout(runVmStep,500); return; }
+  let guard=0;
+  while(loopIdx<loopStmts.length){
+    const s=loopStmts[loopIdx]; loopIdx++;
+    const dm=s.match(/delay\s*\(\s*(.+?)\s*\)/);
+    if(dm){ const ms=Math.max(20,Math.min(5000,vmEval(dm[1]))); vmTimer=setTimeout(runVmStep,ms); return; }
+    execStmt(s);
+    if(++guard>200) break;
+  }
+  loopIdx=0; vmTimer=setTimeout(runVmStep,30);
+}
+/* sensors emit to serial */
+let sensorTimer=null;
+function startSensors(){
+  sensorTimer=setInterval(()=>{
+    if(!simRunning) return;
+    comps.forEach(c=>{
+      if(c.type==='dht11'){
+        const t=(20+pseudo(c.id+'t')*8).toFixed(1), h=(40+pseudo(c.id+'h')*25).toFixed(0);
+        serialPrint(`<span class="dim">[DHT11]</span> Temp: ${t}°C  Humidity: ${h}%\n`,true);
+      }
+      if(c.type==='hcsr04'){
+        const d=(5+pseudo(c.id+'d')*195).toFixed(1);
+        serialPrint(`<span class="dim">[HC-SR04]</span> Distance: ${d} cm\n`,true);
+      }
     });
-
-    // Visible pad indicator
-    const visPad = svgEl('rect', { x: boardX-9, y: py-4, width: 8, height: 8, rx: 1.5,
-      fill: pin.type === 'power' ? '#cc3333' : pin.type === 'gnd' ? '#444' : 'url(#pinGrad)',
-      stroke: '#888', 'stroke-width': 0.5, id: `pin-left-${i}-vis`, style: 'cursor:crosshair' });
-    g.appendChild(visPad);
-    g.appendChild(pad);
-
-    // Pin label on silkscreen
-    const lblClass = pin.type === 'power' ? 'pin-label power' : pin.type === 'gnd' ? 'pin-label gnd' : 'pin-label io';
-    addText(g, pin.label, px + 5, py, { 'text-anchor': 'start', class: lblClass });
-  });
-
-  // Right pin headers
-  ESP32_PINS.right.forEach((pin, i) => {
-    const py = CHIP_Y + 10 + i * CHIP_PIN_H + CHIP_PIN_H / 2;
-    const px = CHIP_X + CHIP_W;
-    const rpx = boardX + boardW;
-
-    // PCB trace
-    g.appendChild(svgEl('line', { x1: px, y1: py, x2: rpx - 6, y2: py, stroke: '#d4a83233', 'stroke-width': 1.5 }));
-
-    // Annular ring
-    g.appendChild(svgEl('circle', { cx: rpx + 2, cy: py, r: 5, fill: '#d4a832', stroke: '#b8860b', 'stroke-width': 0.5 }));
-    g.appendChild(svgEl('circle', { cx: rpx + 2, cy: py, r: 2, fill: '#1a3a1a' }));
-
-    // Pin header
-    g.appendChild(svgEl('rect', { x: rpx-8, y: py-1.5, width: 14, height: 3, fill: 'url(#leadGrad)', rx: '0.8' }));
-
-    const pad = svgEl('rect', { x: rpx, y: py - 5, width: 10, height: 10, rx: 2, class: 'pin-pad', id: `pin-right-${i}`, 'data-side': 'right', 'data-idx': i, opacity: '0.01' });
-    pad.addEventListener('click', onPinClick);
-    pad.addEventListener('mouseenter', () => {
-      document.getElementById(`pin-right-${i}-vis`).style.filter = 'drop-shadow(0 0 3px #ffd700)';
-      showPinTooltip(pin, pad, px + 40, py);
-    });
-    pad.addEventListener('mouseleave', () => {
-      document.getElementById(`pin-right-${i}-vis`).style.filter = '';
-      hideTooltip();
-    });
-
-    const visPad = svgEl('rect', { x: rpx+1, y: py-4, width: 8, height: 8, rx: 1.5,
-      fill: pin.type === 'power' ? '#cc3333' : pin.type === 'gnd' ? '#444' : 'url(#pinGrad)',
-      stroke: '#888', 'stroke-width': 0.5, id: `pin-right-${i}-vis`, style: 'cursor:crosshair' });
-    g.appendChild(visPad);
-    g.appendChild(pad);
-
-    const lblClass = pin.type === 'power' ? 'pin-label power' : pin.type === 'gnd' ? 'pin-label gnd' : 'pin-label io';
-    addText(g, pin.label, px - 5, py, { 'text-anchor': 'end', class: lblClass });
-  });
-
-  svg.appendChild(g);
+    updateReadouts();
+  },2000);
+}
+function stopSensors(){ clearInterval(sensorTimer); }
+let pseudoSeed=1234.5;
+function pseudo(salt){
+  pseudoSeed=(pseudoSeed*9301+49297)%233280; let n=pseudoSeed/233280;
+  for(let i=0;i<salt.length;i++) n=(n+salt.charCodeAt(i)*0.013)%1;
+  return n;
+}
+/* readouts */
+function updateReadouts(){
+  const ro=document.getElementById('readouts');
+  let rows=`<div class="readout"><span>Simulation</span><span class="v">${simRunning?'running':'stopped'}</span></div>`;
+  rows+=`<div class="readout"><span>Components</span><span class="v">${comps.length}</span></div>`;
+  rows+=`<div class="readout"><span>Wires</span><span class="v">${wires.length}</span></div>`;
+  comps.filter(c=>c.type==='pot').forEach((c,i)=>{
+    const volt=(c.val/4095*3.3).toFixed(2);
+    rows+=`<div class="readout"><span>Pot ${i+1} ADC</span><span class="v">${c.val} (${volt}V)</span></div>`; });
+  comps.filter(c=>c.type.startsWith('led-')).forEach((c,i)=>{
+    rows+=`<div class="readout"><span>LED ${i+1}</span><span class="v">${c.lit?'ON':'off'}</span></div>`; });
+  ro.innerHTML=rows;
 }
 
-// ═══════════════════════════════════════════════
-//  SVG HELPERS
-// ═══════════════════════════════════════════════
-function svgEl(tag, attrs = {}) {
-  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-  return el;
+/* ============================================================================
+   SERIAL MONITOR
+   ========================================================================== */
+function serialPrint(html,isHtml){
+  const out=document.getElementById('serial');
+  const span=document.createElement('span');
+  if(isHtml) span.innerHTML=html; else span.textContent=html;
+  out.appendChild(span); out.scrollTop=out.scrollHeight;
 }
-function addText(parent, txt, x, y, attrs = {}) {
-  const el = svgEl('text', { x, y, ...attrs });
-  el.textContent = txt;
-  parent.appendChild(el);
-  return el;
+function clearSerial(){ document.getElementById('serial').innerHTML=''; }
+
+/* ============================================================================
+   FLASH (fake compile/upload)
+   ========================================================================== */
+function flash(){
+  clearSerial();
+  const lines=[
+    ['<span class="sys">Compiling sketch.ino...</span>\n',true,150],
+    ['Detecting libraries used...\n',false,250],
+    ['<span class="sys">Linking everything together...</span>\n',true,350],
+    ['Sketch uses 284,531 bytes (21%) of program storage space.\n',false,250],
+    ['<span class="warn">esptool.py v4.5 — Connecting to ESP32 on /dev/ttyUSB0...</span>\n',true,300],
+    ['Chip is ESP32-D0WD-V3 (revision v3.0)\n',false,200],
+    ['Writing at 0x00010000... (100%)\n',false,400],
+    ['<span class="sys">Hash of data verified.</span>\n',true,250],
+    ['<span class="sys">Leaving... Hard resetting via RTS pin...</span>\n',true,250],
+    ['<span class="dim">── Upload complete. Running sketch ──</span>\n',true,200],
+  ];
+  let i=0;
+  (function next(){
+    if(i>=lines.length){ if(!simRunning) startSim(); return; }
+    const [t,h,d]=lines[i++]; serialPrint(t,h); setTimeout(next,d);
+  })();
 }
 
-// ═══════════════════════════════════════════════
-//  COMPONENTS
-// ═══════════════════════════════════════════════
-function createComponent(type, cx, cy) {
-  const def = COMP_DEFS[type];
-  if (!def) return;
-  const id = 'comp_' + (state.nextId++);
-  const comp = { id, type, x: cx - def.w / 2, y: cy - def.h / 2, def, value: def.value || null, state: {} };
-  state.components.push(comp);
-  renderComponent(comp);
-  return comp;
+/* ============================================================================
+   CODE EDITOR (highlight + line numbers + resize)
+   ========================================================================== */
+const DEFAULT_CODE = `// ESP32 Blink — toggles the onboard LED on GPIO 2
+#define LED 2
+
+void setup() {
+  pinMode(LED, OUTPUT);
+  Serial.begin(115200);
+  Serial.println("ESP32 ready");
 }
 
-function getCompPinCoord(comp, pinId) {
-  const def = comp.def;
-  const pinIdx = def.pins.findIndex(p => p.id === pinId);
-  if (pinIdx < 0) return { x: comp.x, y: comp.y };
-
-  const type = comp.type;
-  if (type === 'led_red' || type === 'led_green' || type === 'led_blue') {
-    return pinId === 'A' ? { x: comp.x + def.w / 2, y: comp.y } : { x: comp.x + def.w / 2, y: comp.y + def.h };
+void loop() {
+  digitalWrite(LED, HIGH);
+  Serial.println("LED ON");
+  delay(1000);
+  digitalWrite(LED, LOW);
+  Serial.println("LED OFF");
+  delay(1000);
+}
+`;
+const codeEl=document.getElementById('code');
+const hlEl=document.getElementById('highlight');
+const gutEl=document.getElementById('gutter');
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+const KW_RE=/\b(void|int|long|float|double|char|bool|boolean|byte|short|unsigned|signed|const|static|volatile|if|else|for|while|do|switch|case|break|continue|return|true|false|HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP|LED_BUILTIN|String)\b/;
+function highlightFull(code){
+  const re=/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(#\w+)|\b(void|int|long|float|double|char|bool|boolean|byte|short|unsigned|signed|const|static|volatile|if|else|for|while|do|switch|case|break|continue|return|true|false|HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP|LED_BUILTIN|String)\b|([A-Za-z_]\w*)(?=\s*\()|\b(\d+\.?\d*[fLuU]?)\b/g;
+  let out='',last=0,m;
+  while((m=re.exec(code))){
+    out+=esc(code.slice(last,m.index));
+    if(m[1]) out+=`<span class="c-com">${esc(m[1])}</span>`;
+    else if(m[2]) out+=`<span class="c-str">${esc(m[2])}</span>`;
+    else if(m[3]) out+=`<span class="c-pre">${esc(m[3])}</span>`;
+    else if(m[4]) out+=`<span class="c-kw">${esc(m[4])}</span>`;
+    else if(m[5]) out+=`<span class="c-fn">${esc(m[5])}</span>`;
+    else if(m[6]) out+=`<span class="c-num">${esc(m[6])}</span>`;
+    last=re.lastIndex;
   }
-  if (type === 'resistor') {
-    return pinId === '1' ? { x: comp.x, y: comp.y + def.h / 2 } : { x: comp.x + def.w, y: comp.y + def.h / 2 };
-  }
-  if (type === 'ultrasonic') {
-    const pins = ['VCC', 'TRIG', 'ECHO', 'GND'];
-    const idx = pins.indexOf(pinId);
-    return { x: comp.x + 12 + idx * 22, y: comp.y + def.h };
-  }
-  if (type === 'ldr') {
-    return pinIdx === 0 ? { x: comp.x + def.w / 2, y: comp.y } : { x: comp.x + def.w / 2, y: comp.y + def.h };
-  }
-  if (type === 'button') {
-    return pinIdx === 0 ? { x: comp.x, y: comp.y + def.h / 2 } : { x: comp.x + def.w, y: comp.y + def.h / 2 };
-  }
-  if (type === 'dht11') {
-    const xs = [def.w * 0.25, def.w * 0.5, def.w * 0.75];
-    return { x: comp.x + xs[pinIdx], y: comp.y + def.h };
-  }
-  if (type === 'potentiometer') {
-    const xs = [10, def.w / 2, def.w - 10];
-    return { x: comp.x + xs[pinIdx], y: comp.y + def.h };
-  }
-  if (type === 'buzzer') {
-    return pinIdx === 0 ? { x: comp.x + def.w / 2, y: comp.y } : { x: comp.x + def.w / 2, y: comp.y + def.h };
-  }
-  if (type === 'gnd_rail' || type === 'vcc_rail') {
-    return { x: comp.x + def.w / 2, y: comp.y + 10 + pinIdx * 20 };
-  }
-  return { x: comp.x + def.w / 2, y: comp.y + def.h / 2 };
+  out+=esc(code.slice(last));
+  return out;
 }
-
-function renderComponent(comp) {
-  const old = document.getElementById(comp.id);
-  if (old) old.remove();
-
-  const g = svgEl('g', { id: comp.id, class: 'component', transform: `translate(${comp.x},${comp.y})` });
-  const def = comp.def;
-  const w = def.w, h = def.h;
-
-  // Draw body based on type — PHOTOREALISTIC
-  switch (comp.type) {
-    case 'led_red': case 'led_green': case 'led_blue': {
-      const colMap = { led_red: ['ledRedGrad','#cc000066','#c00'], led_green: ['ledGreenGrad','#00cc0066','#080'], led_blue: ['ledBlueGrad','#0044ff66','#00c'] };
-      const [gradId, glowCol, leadCol] = colMap[comp.type];
-      const baseColMap = { led_red: '#8B0000', led_green: '#006400', led_blue: '#00008B' };
-      const baseCol = baseColMap[comp.type];
-
-      // Cathode lead (longer = anode, shorter = cathode on real LEDs - anode is top here)
-      g.appendChild(svgEl('rect', { x: w/2-1, y: h+2, width: 2, height: 14, fill: 'url(#leadGrad)', rx: '0.5' }));
-      g.appendChild(svgEl('rect', { x: w/2+5, y: h+2, width: 2, height: 10, fill: 'url(#leadGrad)', rx: '0.5' }));
-
-      // Leads going up from flat base
-      g.appendChild(svgEl('rect', { x: w/2-1, y: 0, width: 2, height: 8, fill: 'url(#leadGrad)', rx: '0.5' }));
-
-      // LED flat base / collar
-      g.appendChild(svgEl('rect', { x: w/2-8, y: h*0.72, width: 16, height: 5, rx: 1, fill: baseCol, stroke: '#00000088', 'stroke-width': 0.5 }));
-
-      // LED body (5mm round lens shape)
-      // Outer shadow
-      g.appendChild(svgEl('circle', { cx: w/2+1, cy: h*0.42+1, r: w*0.38, fill: '#00000033' }));
-      // LED lens body
-      const ledBody = svgEl('circle', { cx: w/2, cy: h*0.42, r: w*0.38, fill: `url(#${gradId})`, stroke: baseCol, 'stroke-width': 1.2, class: 'led-body', id: comp.id+'_body' });
-      g.appendChild(ledBody);
-      // Specular highlight (makes it look glassy)
-      g.appendChild(svgEl('ellipse', { cx: w/2-4, cy: h*0.42-5, rx: 4, ry: 3, fill: '#ffffff', opacity: '0.5' }));
-      g.appendChild(svgEl('ellipse', { cx: w/2+2, cy: h*0.42-2, rx: 2, ry: 1.5, fill: '#ffffff', opacity: '0.25' }));
-      // Edge rim
-      g.appendChild(svgEl('circle', { cx: w/2, cy: h*0.42, r: w*0.38, fill: 'none', stroke: '#ffffff22', 'stroke-width': 0.8 }));
-      // Internal chip indicator
-      g.appendChild(svgEl('rect', { x: w/2-3, y: h*0.42-3, width: 6, height: 6, rx: 1, fill: '#ffffff08' }));
-
-      // Glow effect (shown when lit)
-      const glow = svgEl('circle', { cx: w/2, cy: h*0.42, r: w*0.7, fill: glowCol, class: 'led-glow', id: comp.id+'_glow', style: 'pointer-events:none' });
-      g.appendChild(glow);
-
-      // Pin labels
-      addText(g, '(+) A', w/2 - 14, 4, { fill: '#6a8090', 'font-size': 6, 'font-family': 'monospace' });
-      addText(g, '(−) K', w/2 - 14, h+18, { fill: '#6a8090', 'font-size': 6, 'font-family': 'monospace' });
-      break;
-    }
-
-    case 'resistor': {
-      // Metal leads
-      g.appendChild(svgEl('rect', { x: 0, y: h/2-1, width: 12, height: 2, fill: 'url(#leadGrad)', rx: '0.5' }));
-      g.appendChild(svgEl('rect', { x: w-12, y: h/2-1, width: 12, height: 2, fill: 'url(#leadGrad)', rx: '0.5' }));
-
-      // Body shadow
-      g.appendChild(svgEl('rect', { x: 11, y: h/2-5+1, width: w-22, height: 10, rx: 4, fill: '#00000055' }));
-
-      // Main body
-      g.appendChild(svgEl('rect', { x: 11, y: h/2-5, width: w-22, height: 10, rx: 4, fill: 'url(#resistorGrad)', stroke: '#907840', 'stroke-width': 0.8 }));
-
-      // Top highlight
-      g.appendChild(svgEl('rect', { x: 13, y: h/2-4.5, width: w-26, height: 3, rx: 2, fill: '#ffffff', opacity: '0.18' }));
-
-      // Color bands — realistic 4-band resistor
-      // Values: 220Ω = Red(2) Red(2) Brown(×10) Gold(5%)
-      //         1kΩ  = Brown(1) Black(0) Red(×100) Gold
-      //         10kΩ = Brown(1) Black(0) Orange(×1k) Gold
-      let bandColors;
-      const val = comp.value || 220;
-      if (val <= 220) bandColors = ['#e74c3c','#e74c3c','#8B4513','#D4AF37'];      // 220Ω
-      else if (val <= 1000) bandColors = ['#8B4513','#111','#e74c3c','#D4AF37'];   // 1kΩ
-      else bandColors = ['#8B4513','#111','#e67e22','#D4AF37'];                    // 10kΩ
-
-      const bandPositions = [15, 21, 27, w-17];
-      bandPositions.forEach((bx, bi) => {
-        // Band shadow
-        g.appendChild(svgEl('rect', { x: bx, y: h/2-4, width: 4, height: 9, fill: '#000', opacity: '0.2' }));
-        // Band
-        g.appendChild(svgEl('rect', { x: bx, y: h/2-4.5, width: 4, height: 9, fill: bandColors[bi] }));
-        // Band highlight
-        g.appendChild(svgEl('rect', { x: bx, y: h/2-4.5, width: 4, height: 2, fill: '#ffffff', opacity: '0.15' }));
-      });
-
-      addText(g, val+'Ω', w/2, h+10, { 'text-anchor': 'middle', fill: '#7a9a8a', 'font-size': 7, 'font-family': 'monospace' });
-      break;
-    }
-
-    case 'ultrasonic': {
-      // PCB board shadow
-      g.appendChild(svgEl('rect', { x: 1, y: 1, width: w, height: h-10, rx: 3, fill: '#00000055' }));
-      // PCB board — blue like HC-SR04
-      g.appendChild(svgEl('rect', { x: 0, y: 0, width: w, height: h-10, rx: 3, fill: '#1a3a5a', stroke: '#2a5a8a', 'stroke-width': 1 }));
-      // PCB highlight
-      g.appendChild(svgEl('rect', { x: 1, y: 1, width: w-2, height: 6, rx: 2, fill: '#ffffff', opacity: '0.05' }));
-      // Silkscreen outline
-      g.appendChild(svgEl('rect', { x: 2, y: 2, width: w-4, height: h-14, rx: 2, fill: 'none', stroke: '#3a7aaa', 'stroke-width': 0.5 }));
-
-      // Transducer 1 (realistic cylinder)
-      const t1x = 18, t1y = h/2 - 12;
-      g.appendChild(svgEl('circle', { cx: t1x, cy: t1y, r: 13, fill: '#888', stroke: '#666', 'stroke-width': 1 }));
-      g.appendChild(svgEl('circle', { cx: t1x, cy: t1y, r: 13, fill: 'none', stroke: '#aaa', 'stroke-width': 0.5, opacity: '0.5' }));
-      g.appendChild(svgEl('circle', { cx: t1x, cy: t1y, r: 11, fill: '#555', stroke: '#444', 'stroke-width': 0.5 }));
-      g.appendChild(svgEl('circle', { cx: t1x, cy: t1y, r: 8, fill: 'url(#transducerGrad)' }));
-      g.appendChild(svgEl('circle', { cx: t1x, cy: t1y, r: 5, fill: '#1a1a1a' }));
-      g.appendChild(svgEl('circle', { cx: t1x-2, cy: t1y-2, r: 1.5, fill: '#888', opacity: '0.6' }));
-      // Metal ring ridges
-      for (let rr = 0; rr < 3; rr++) {
-        g.appendChild(svgEl('circle', { cx: t1x, cy: t1y, r: 11-rr*2, fill: 'none', stroke: '#77777744', 'stroke-width': 0.5 }));
-      }
-
-      // Transducer 2
-      const t2x = w-18, t2y = h/2 - 12;
-      g.appendChild(svgEl('circle', { cx: t2x, cy: t2y, r: 13, fill: '#888', stroke: '#666', 'stroke-width': 1 }));
-      g.appendChild(svgEl('circle', { cx: t2x, cy: t2y, r: 11, fill: '#555', stroke: '#444', 'stroke-width': 0.5 }));
-      g.appendChild(svgEl('circle', { cx: t2x, cy: t2y, r: 8, fill: 'url(#transducerGrad)' }));
-      g.appendChild(svgEl('circle', { cx: t2x, cy: t2y, r: 5, fill: '#1a1a1a' }));
-      g.appendChild(svgEl('circle', { cx: t2x-2, cy: t2y-2, r: 1.5, fill: '#888', opacity: '0.6' }));
-      for (let rr = 0; rr < 3; rr++) {
-        g.appendChild(svgEl('circle', { cx: t2x, cy: t2y, r: 11-rr*2, fill: 'none', stroke: '#77777744', 'stroke-width': 0.5 }));
-      }
-
-      // Small ICs on board
-      g.appendChild(svgEl('rect', { x: w/2-8, y: 4, width: 16, height: 10, rx: 1, fill: '#1a1a1a', stroke: '#333' }));
-      addText(g, 'HC', w/2, 10, { 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: '#555', 'font-size': 4.5, 'font-family': 'monospace' });
-
-      // Label
-      addText(g, 'HC-SR04', w/2, h-15, { 'text-anchor': 'middle', fill: '#6ab0e0', 'font-size': 7, 'font-family': 'monospace', 'font-weight': 'bold' });
-      addText(g, 'Ultrasonic Sensor', w/2, h-8, { 'text-anchor': 'middle', fill: '#3a7aaa', 'font-size': 5.5, 'font-family': 'monospace' });
-
-      // Pin header
-      ['VCC','TRIG','ECHO','GND'].forEach((p, i) => {
-        const px = 12 + i * 22;
-        // Through hole pads
-        g.appendChild(svgEl('circle', { cx: px, cy: h-10, r: 4, fill: '#d4a832', stroke: '#b8860b', 'stroke-width': 0.5 }));
-        g.appendChild(svgEl('circle', { cx: px, cy: h-10, r: 1.5, fill: '#1a3a5a' }));
-        // Pin
-        g.appendChild(svgEl('rect', { x: px-1, y: h-10, width: 2, height: 14, fill: 'url(#leadGrad)', rx: '0.5' }));
-        addText(g, p, px, h+8, { 'text-anchor': 'middle', fill: p==='GND'?'#666':p==='VCC'?'#e05050':'#6ab0e0', 'font-size': 5.5, 'font-family': 'monospace' });
-      });
-      break;
-    }
-
-    case 'ldr': {
-      // LDR — looks like a small round disc with zigzag pattern
-      const r = w/2 - 3;
-      // Outer epoxy disc
-      g.appendChild(svgEl('circle', { cx: w/2, cy: h/2, r: r+1, fill: '#2a2a2a', opacity: '0.4' }));
-      g.appendChild(svgEl('circle', { cx: w/2, cy: h/2, r: r, fill: 'url(#ldrGrad)', stroke: '#c4a040', 'stroke-width': 2 }));
-      // Inner photocell area
-      g.appendChild(svgEl('circle', { cx: w/2, cy: h/2, r: r-4, fill: '#ddd0a0' }));
-      // Zigzag photoresistor trace
-      const cxc = w/2, cyc = h/2;
-      const zigzagPts = [];
-      for (let zz = 0; zz < 5; zz++) {
-        zigzagPts.push(`${cxc - 10 + zz*5},${cyc - 8 + (zz%2)*16}`);
-      }
-      g.appendChild(svgEl('polyline', { points: zigzagPts.join(' '), fill: 'none', stroke: '#666', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-      // Light arrows (indicating photosensitive)
-      for (let la = 0; la < 3; la++) {
-        const lax = cxc - 7 + la * 7, lay = cyc - r + 2;
-        g.appendChild(svgEl('line', { x1: lax, y1: lay, x2: lax, y2: lay + 5, stroke: '#f0d060', 'stroke-width': 0.8, opacity: '0.7' }));
-        g.appendChild(svgEl('polygon', { points: `${lax-2},${lay+5} ${lax+2},${lay+5} ${lax},${lay+8}`, fill: '#f0d060', opacity: '0.7' }));
-      }
-      // Highlight
-      g.appendChild(svgEl('ellipse', { cx: cxc-4, cy: cyc-4, rx: 5, ry: 3, fill: '#ffffff', opacity: '0.25' }));
-      // Leads
-      g.appendChild(svgEl('rect', { x: w/2-1, y: 0, width: 2, height: 6, fill: 'url(#leadGrad)', rx: '0.5' }));
-      g.appendChild(svgEl('rect', { x: w/2-1, y: h-2, width: 2, height: 8, fill: 'url(#leadGrad)', rx: '0.5' }));
-      break;
-    }
-
-    case 'button': {
-      // Tact switch — top view (like on a breadboard)
-      // PCB base
-      g.appendChild(svgEl('rect', { x: 0, y: 0, width: w, height: h, rx: 4, fill: '#1e2e1e', stroke: '#2a4a2a', 'stroke-width': 1 }));
-      // Switch body (black plastic housing)
-      g.appendChild(svgEl('rect', { x: 5, y: 5, width: w-10, height: h-10, rx: 3, fill: 'url(#btnBodyGrad)', stroke: '#444', 'stroke-width': 0.8 }));
-      // Metal mounting bracket lines
-      g.appendChild(svgEl('line', { x1: 5, y1: h/2, x2: 12, y2: h/2, stroke: '#8888', 'stroke-width': 1 }));
-      g.appendChild(svgEl('line', { x1: w-12, y1: h/2, x2: w-5, y2: h/2, stroke: '#8888', 'stroke-width': 1 }));
-      // Button actuator cap
-      const btnCap = svgEl('circle', { cx: w/2, cy: h/2, r: 11, fill: 'url(#btnCapGrad)', stroke: '#cc2222', 'stroke-width': 1.2, id: comp.id+'_btn', style: 'cursor:pointer; filter:drop-shadow(0 2px 3px rgba(0,0,0,0.5))' });
-      btnCap.addEventListener('mousedown', () => { if(state.simRunning) { pressButton(comp, true); btnCap.setAttribute('fill', 'url(#btnCapPressedGrad)'); } });
-      btnCap.addEventListener('mouseup', () => { if(state.simRunning) { pressButton(comp, false); btnCap.setAttribute('fill', 'url(#btnCapGrad)'); } });
-      g.appendChild(btnCap);
-      // Cap highlight
-      g.appendChild(svgEl('ellipse', { cx: w/2-3, cy: h/2-4, rx: 5, ry: 3, fill: '#ffffff', opacity: '0.3', 'pointer-events': 'none' }));
-      // Pin pads at corners (tact switch has 4 legs)
-      [[5,5],[w-5,5],[5,h-5],[w-5,h-5]].forEach(([lpx,lpy]) => {
-        g.appendChild(svgEl('rect', { x: lpx-3, y: lpy-3, width: 6, height: 6, rx: 1, fill: '#d4a832', stroke: '#b8860b', 'stroke-width': 0.5 }));
-      });
-      addText(g, 'PUSH', w/2, h+10, { 'text-anchor': 'middle', fill: '#7a9a8a', 'font-size': 6, 'font-family': 'monospace' });
-      break;
-    }
-
-    case 'dht11': {
-      // DHT11 — blue rectangular sensor with grid holes in front
-      g.appendChild(svgEl('rect', { x: 1, y: 1, width: w, height: h-10, rx: 5, fill: '#00000055' }));
-      // Main body
-      g.appendChild(svgEl('rect', { x: 0, y: 0, width: w, height: h-10, rx: 5, fill: 'url(#dht11Grad)', stroke: '#1a6090', 'stroke-width': 1.2 }));
-      // Top highlight
-      g.appendChild(svgEl('rect', { x: 1, y: 1, width: w-2, height: 8, rx: 3, fill: '#ffffff', opacity: '0.08' }));
-      // Sensing grid (front face)
-      g.appendChild(svgEl('rect', { x: 3, y: 6, width: w-6, height: h-24, rx: 3, fill: '#1a4060', stroke: '#2a6090', 'stroke-width': 0.5 }));
-      // Grid holes
-      for (let gr = 0; gr < 4; gr++) {
-        for (let gc = 0; gc < 3; gc++) {
-          g.appendChild(svgEl('circle', { cx: 10+gc*14, cy: 12+gr*8, r: 2.5, fill: '#0a2030', stroke: '#1a5070', 'stroke-width': 0.5 }));
-        }
-      }
-      // IC label
-      addText(g, 'DHT11', w/2, h-16, { 'text-anchor': 'middle', fill: '#aad6f0', 'font-size': 8, 'font-weight': 'bold', 'font-family': 'monospace' });
-      addText(g, 'Humidity + Temp', w/2, h-9, { 'text-anchor': 'middle', fill: '#5a90b0', 'font-size': 4.5, 'font-family': 'monospace' });
-      // Pin leads
-      ['VCC','DAT','GND'].forEach((p,i) => {
-        const px = w*0.25 + i*w*0.25;
-        g.appendChild(svgEl('circle', { cx: px, cy: h-10, r: 4, fill: '#d4a832', stroke: '#b8860b', 'stroke-width': 0.5 }));
-        g.appendChild(svgEl('circle', { cx: px, cy: h-10, r: 1.5, fill: '#1a4060' }));
-        g.appendChild(svgEl('rect', { x: px-1, y: h-8, width: 2, height: 12, fill: 'url(#leadGrad)', rx: '0.5' }));
-        addText(g, p, px, h+8, { 'text-anchor': 'middle', fill: p==='GND'?'#666':p==='VCC'?'#e05050':'#6ab0e0', 'font-size': 5.5, 'font-family': 'monospace' });
-      });
-      break;
-    }
-
-    case 'potentiometer': {
-      // Potentiometer — top view of a rotary pot
-      const cx = w/2, cy = (h-14)/2 + 4;
-      const outerR = Math.min(w,h-14)/2 - 2;
-
-      // Base shadow
-      g.appendChild(svgEl('circle', { cx: cx+1, cy: cy+1, r: outerR+2, fill: '#00000055' }));
-      // Outer housing
-      g.appendChild(svgEl('circle', { cx: cx, cy: cy, r: outerR+2, fill: '#3a4a5a', stroke: '#2a3a4a', 'stroke-width': 1 }));
-      // Pot body
-      g.appendChild(svgEl('circle', { cx: cx, cy: cy, r: outerR, fill: 'url(#potGrad)', stroke: '#1a2a3a', 'stroke-width': 1.2 }));
-      // Travel arc marks
-      for (let am = -120; am <= 120; am += 10) {
-        const rad = (am - 90) * Math.PI / 180;
-        const ix = cx + (outerR-3) * Math.cos(rad);
-        const iy = cy + (outerR-3) * Math.sin(rad);
-        const ox = cx + (outerR-1) * Math.cos(rad);
-        const oy = cy + (outerR-1) * Math.sin(rad);
-        g.appendChild(svgEl('line', { x1: ix, y1: iy, x2: ox, y2: oy, stroke: '#6a8090', 'stroke-width': am%30===0 ? 1.2 : 0.6 }));
-      }
-      // Center knob
-      g.appendChild(svgEl('circle', { cx: cx, cy: cy, r: 10, fill: 'url(#potKnobGrad)', stroke: '#444', 'stroke-width': 1, id: comp.id+'_knob', style: 'cursor:ew-resize' }));
-      g.appendChild(svgEl('circle', { cx: cx, cy: cy, r: 10, fill: 'none', stroke: '#888', 'stroke-width': 0.5, opacity: '0.5' }));
-      // Knob indicator line
-      const indicator = svgEl('line', { x1: cx, y1: cy, x2: cx, y2: cy-8, stroke: '#ccc', 'stroke-width': 2, 'stroke-linecap': 'round', id: comp.id+'_ind' });
-      g.appendChild(indicator);
-      // Knob highlight
-      g.appendChild(svgEl('ellipse', { cx: cx-2, cy: cy-3, rx: 3, ry: 2, fill: '#ffffff', opacity: '0.25' }));
-
-      // 3 pin legs
-      const pinXs = [8, w/2, w-8];
-      const pinLabels = ['GND','OUT','VCC'];
-      const pinColors = ['#666','#6ab0e0','#e05050'];
-      pinXs.forEach((px, pi) => {
-        g.appendChild(svgEl('circle', { cx: px, cy: h-10, r: 4, fill: '#d4a832', stroke: '#b8860b', 'stroke-width': 0.5 }));
-        g.appendChild(svgEl('circle', { cx: px, cy: h-10, r: 1.5, fill: '#1a2a3a' }));
-        g.appendChild(svgEl('rect', { x: px-1, y: h-8, width: 2, height: 12, fill: 'url(#leadGrad)', rx: '0.5' }));
-        addText(g, pinLabels[pi], px, h+8, { 'text-anchor': 'middle', fill: pinColors[pi], 'font-size': 5.5, 'font-family': 'monospace' });
-      });
-      addText(g, '10kΩ', cx, cy + outerR + 4, { 'text-anchor': 'middle', fill: '#6a8090', 'font-size': 5.5, 'font-family': 'monospace' });
-      break;
-    }
-
-    case 'buzzer': {
-      // Piezo buzzer — cylindrical black disc
-      const bcx = w/2, bcy = h/2 - 4;
-      // Shadow
-      g.appendChild(svgEl('ellipse', { cx: bcx+2, cy: bcy+2, rx: w/2-2, ry: w/2-2, fill: '#00000066' }));
-      // Outer housing
-      g.appendChild(svgEl('circle', { cx: bcx, cy: bcy, r: w/2-2, fill: 'url(#buzzerGrad)', stroke: '#444', 'stroke-width': 1.5 }));
-      // Top ring
-      g.appendChild(svgEl('circle', { cx: bcx, cy: bcy, r: w/2-4, fill: 'none', stroke: '#666', 'stroke-width': 1 }));
-      // Inner piezo disc
-      g.appendChild(svgEl('circle', { cx: bcx, cy: bcy, r: w/2-7, fill: '#c0a030', stroke: '#a08020', 'stroke-width': 0.8 }));
-      g.appendChild(svgEl('circle', { cx: bcx, cy: bcy, r: w/2-10, fill: '#707020', id: comp.id+'_buzz' }));
-      g.appendChild(svgEl('circle', { cx: bcx, cy: bcy, r: 4, fill: '#505010' }));
-      // Highlight
-      g.appendChild(svgEl('ellipse', { cx: bcx-5, cy: bcy-5, rx: 6, ry: 4, fill: '#ffffff', opacity: '0.15' }));
-      // Polarity mark
-      addText(g, '+', bcx-14, bcy, { fill: '#e05050', 'font-size': 9, 'font-family': 'monospace', 'font-weight': 'bold', 'dominant-baseline': 'middle', 'text-anchor': 'middle' });
-      // Label
-      addText(g, 'PIEZO', bcx, h-2, { 'text-anchor': 'middle', fill: '#6a8090', 'font-size': 6, 'font-family': 'monospace' });
-      // Leads
-      g.appendChild(svgEl('rect', { x: bcx-1, y: 0, width: 2, height: 8, fill: 'url(#leadGrad)', rx: '0.5' }));
-      g.appendChild(svgEl('rect', { x: bcx-1, y: h-6, width: 2, height: 8, fill: 'url(#leadGrad)', rx: '0.5' }));
-      break;
-    }
-
-    case 'gnd_rail': {
-      // Ground rail — looks like a real power rail strip
-      g.appendChild(svgEl('rect', { x: 0, y: 0, width: w, height: h, rx: 3, fill: '#151515', stroke: '#333', 'stroke-width': 1 }));
-      g.appendChild(svgEl('rect', { x: 1, y: 1, width: w-2, height: 4, rx: 1.5, fill: '#ffffff', opacity: '0.04' }));
-      // Center trace
-      g.appendChild(svgEl('rect', { x: w/2-1, y: 4, width: 2, height: h-8, fill: '#333' }));
-      // 4 connection points
-      for (let i = 0; i < 4; i++) {
-        const py = 10 + i * 18;
-        // Pad ring
-        g.appendChild(svgEl('circle', { cx: w/2, cy: py, r: 5, fill: '#222', stroke: '#555', 'stroke-width': 1 }));
-        // Center hole
-        g.appendChild(svgEl('circle', { cx: w/2, cy: py, r: 2, fill: '#111', stroke: '#444' }));
-        // GND symbol
-        addText(g, '⏚', w/2, py+1, { 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: '#555', 'font-size': 7 });
-      }
-      addText(g, 'GND', w/2, h+10, { 'text-anchor': 'middle', fill: '#555', 'font-size': 7, 'font-family': 'monospace' });
-      break;
-    }
-
-    case 'vcc_rail': {
-      // VCC rail — red power rail
-      g.appendChild(svgEl('rect', { x: 0, y: 0, width: w, height: h, rx: 3, fill: '#1a0808', stroke: '#8B0000', 'stroke-width': 1 }));
-      g.appendChild(svgEl('rect', { x: 1, y: 1, width: w-2, height: 4, rx: 1.5, fill: '#ff000010' }));
-      // Center trace
-      g.appendChild(svgEl('rect', { x: w/2-1, y: 4, width: 2, height: h-8, fill: '#8B000033' }));
-      // 4 connection points
-      for (let i = 0; i < 4; i++) {
-        const py = 10 + i * 18;
-        g.appendChild(svgEl('circle', { cx: w/2, cy: py, r: 5, fill: '#220a0a', stroke: '#cc2222', 'stroke-width': 1 }));
-        g.appendChild(svgEl('circle', { cx: w/2, cy: py, r: 2, fill: '#110505', stroke: '#882222' }));
-        addText(g, '+', w/2, py+1, { 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: '#cc2222', 'font-size': 9, 'font-weight': 'bold', 'font-family': 'monospace' });
-      }
-      addText(g, '3V3', w/2, h+10, { 'text-anchor': 'middle', fill: '#cc2222', 'font-size': 7, 'font-family': 'monospace' });
-      break;
-    }
-  }
-
-  // Component name label (except rails which are compact)
-  if (!['gnd_rail','vcc_rail'].includes(comp.type)) {
-    const nameY = -14;
-    g.appendChild(svgEl('rect', { x: 0, y: nameY - 10, width: w, height: 12, rx: 2, fill: '#0d1117aa', stroke: '#30363d', 'stroke-width': 0.5 }));
-    addText(g, def.name, w/2, nameY - 4, { 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: '#7d8590', 'font-size': 7 });
-  }
-
-  // Render component pins
-  def.pins.forEach(pin => {
-    const pc = getCompPinCoord(comp, pin.id);
-    const localX = pc.x - comp.x, localY = pc.y - comp.y;
-    const pad = svgEl('circle', { cx: localX, cy: localY, r: 4, class: 'comp-pin', id: `${comp.id}_${pin.id}`, 'data-compid': comp.id, 'data-pinid': pin.id });
-    pad.addEventListener('click', onCompPinClick);
-    pad.addEventListener('mouseenter', () => showCompPinTooltip(comp, pin));
-    pad.addEventListener('mouseleave', hideTooltip);
-    g.appendChild(pad);
-  });
-
-  // Drag behavior
-  g.addEventListener('mousedown', e => {
-    if (state.mode !== 'select') return;
-    e.stopPropagation();
-    const svgRect = svg.getBoundingClientRect();
-    state.dragComp = comp;
-    state.dragOffset = { x: e.clientX - svgRect.left - comp.x, y: e.clientY - svgRect.top - comp.y };
-  });
-
-  // Select on click in select mode
-  g.addEventListener('click', e => {
-    if (state.mode === 'delete') { deleteComponent(comp.id); return; }
-    if (state.mode === 'select') { selectComponent(comp); }
-  });
-
-  svg.appendChild(g);
+function updateEditor(){
+  const code=codeEl.value;
+  hlEl.innerHTML=highlightFull(code)+'\n';
+  const lines=code.split('\n').length;
+  let g=''; for(let i=1;i<=lines;i++) g+=i+'\n';
+  gutEl.textContent=g;
 }
-
-// ═══════════════════════════════════════════════
-//  WIRING
-// ═══════════════════════════════════════════════
-function onPinClick(e) {
-  if (state.mode === 'delete') return;
-  if (state.mode !== 'wire') return;
-  e.stopPropagation();
-  const side = e.target.dataset.side;
-  const idx = parseInt(e.target.dataset.idx);
-  const pinDef = ESP32_PINS[side][idx];
-  const coord = getPinCoord(side, idx);
-
-  if (!state.wiringFrom) {
-    state.wiringFrom = { type: 'esp32', side, idx, coord, pinDef };
-    e.target.classList.add('highlighted');
-    document.getElementById('mode-indicator').style.display = 'block';
-    document.getElementById('mode-indicator').textContent = `Wiring from ${pinDef.label} — Click destination pin`;
-    startWirePreview(coord);
-  } else {
-    finishWire({ type: 'esp32', side, idx, coord, pinDef });
-    e.target.classList.remove('highlighted');
-  }
-}
-
-function onCompPinClick(e) {
-  if (state.mode !== 'wire') return;
-  e.stopPropagation();
-  const compId = e.target.dataset.compid;
-  const pinId = e.target.dataset.pinid;
-  const comp = state.components.find(c => c.id === compId);
-  if (!comp) return;
-  const coord = getCompPinCoord(comp, pinId);
-
-  if (!state.wiringFrom) {
-    state.wiringFrom = { type: 'comp', compId, pinId, coord };
-    e.target.classList.add('highlighted');
-    document.getElementById('mode-indicator').style.display = 'block';
-    document.getElementById('mode-indicator').textContent = `Wiring from ${comp.def.name} ${pinId} — Click destination`;
-    startWirePreview(coord);
-  } else {
-    finishWire({ type: 'comp', compId, pinId, coord });
-  }
-}
-
-function finishWire(toPoint) {
-  const from = state.wiringFrom;
-  state.wiringFrom = null;
-  document.getElementById('mode-indicator').style.display = 'none';
-  if (wirePreviewEl) { wirePreviewEl.remove(); wirePreviewEl = null; }
-  clearHighlights();
-
-  if (!from) return;
-
-  // Determine wire color
-  let wireClass = 'wire-signal';
-  if (from.pinDef) {
-    if (from.pinDef.type === 'gnd' || (from.pinDef && from.pinDef.label === 'GND')) wireClass = 'wire-gnd';
-    else if (from.pinDef.type === 'power') wireClass = 'wire-power';
-    else if (from.pinDef.i2c || from.pinDef.spi) wireClass = 'wire-data';
-  } else if (from.pinId) {
-    if (from.pinId === 'GND' || from.pinId === 'K' || from.pinId === '-') wireClass = 'wire-gnd';
-    else if (from.pinId === 'VCC' || from.pinId === 'A' || from.pinId === '+') wireClass = 'wire-power';
-  }
-
-  const wire = { id: 'wire_'+(state.nextId++), from, to: toPoint, class: wireClass };
-  state.wires.push(wire);
-  renderWire(wire);
-  markPinConnected(from);
-  markPinConnected(toPoint);
-  serialLog(`Wire connected: ${getEndpointLabel(from)} → ${getEndpointLabel(toPoint)}`, 'info');
-}
-
-function getEndpointLabel(ep) {
-  if (ep.type === 'esp32') return `ESP32.${ep.pinDef.label}`;
-  const comp = state.components.find(c => c.id === ep.compId);
-  return comp ? `${comp.def.name}.${ep.pinId}` : ep.compId;
-}
-
-function renderWire(wire) {
-  const old = document.getElementById(wire.id);
-  if (old) old.remove();
-  const { from, to } = wire;
-  const x1 = from.coord.x, y1 = from.coord.y;
-  const x2 = to.coord.x, y2 = to.coord.y;
-
-  // Orthogonal routing
-  const mx = (x1 + x2) / 2;
-  const d = `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
-
-  const path = svgEl('path', { d, class: `wire ${wire.class}`, id: wire.id, fill: 'none' });
-  path.addEventListener('click', e => {
-    if (state.mode === 'delete') { deleteWire(wire.id); return; }
-    selectWire(wire);
-  });
-
-  // Insert before ESP32 chip so it appears below
-  const chip = document.getElementById('esp32');
-  svg.insertBefore(path, chip);
-}
-
-function startWirePreview(from) {
-  if (wirePreviewEl) wirePreviewEl.remove();
-  wirePreviewEl = svgEl('path', { d: `M${from.x},${from.y}`, class: 'wire-preview', id: 'wire-preview' });
-  svg.appendChild(wirePreviewEl);
-}
-
-function markPinConnected(ep) {
-  let padEl;
-  if (ep.type === 'esp32') {
-    padEl = document.getElementById(`pin-${ep.side}-${ep.idx}`);
-    if (padEl) padEl.classList.add('connected');
-  } else {
-    padEl = document.getElementById(`${ep.compId}_${ep.pinId}`);
-    if (padEl) padEl.classList.add('connected');
-  }
-}
-
-function clearHighlights() {
-  document.querySelectorAll('.pin-pad.highlighted').forEach(el => el.classList.remove('highlighted'));
-  document.querySelectorAll('.comp-pin.highlighted').forEach(el => el.classList.remove('highlighted'));
-}
-
-// ═══════════════════════════════════════════════
-//  SIMULATION
-// ═══════════════════════════════════════════════
-function toggleSim() {
-  state.simRunning = !state.simRunning;
-  const btn = document.getElementById('btn-run');
-  const dot = document.getElementById('status-dot');
-  const label = document.getElementById('status-label');
-
-  if (state.simRunning) {
-    btn.textContent = '■ Stop';
-    btn.classList.add('stop');
-    dot.classList.add('on');
-    label.textContent = 'Running';
-    document.getElementById('pwr-led').setAttribute('fill', 'url(#ledRedLitGrad)');
-    const pwrGlowEl = document.getElementById('pwr-led-glow'); if (pwrGlowEl) pwrGlowEl.style.opacity = '0.8';
-    document.getElementById('sim-readouts').style.display = 'block';
-    startSimulation();
-  } else {
-    btn.textContent = '▶ Run';
-    btn.classList.remove('stop');
-    dot.classList.remove('on');
-    label.textContent = 'Idle';
-    stopSimulation();
-    resetLEDs();
-  }
-}
-
-function startSimulation() {
-  state.simTimers.forEach(t => clearInterval(t));
-  state.simTimers = [];
-  serialLog('--- Simulation started ---', 'info');
-
-  // Find what's connected to what
-  const netlist = buildNetlist();
-
-  // Run component simulations
-  state.components.forEach(comp => {
-    if (comp.type === 'led_red' || comp.type === 'led_green' || comp.type === 'led_blue') {
-      simulateLED(comp, netlist);
-    } else if (comp.type === 'ultrasonic') {
-      simulateUltrasonic(comp, netlist);
-    } else if (comp.type === 'dht11') {
-      simulateDHT11(comp, netlist);
-    } else if (comp.type === 'potentiometer') {
-      simulatePot(comp, netlist);
-    } else if (comp.type === 'ldr') {
-      simulateLDR(comp, netlist);
-    } else if (comp.type === 'buzzer') {
-      simulateBuzzer(comp, netlist);
-    }
-  });
-
-  // GPIO2 LED blink if nothing else is connected
-  const gpio2Wires = state.wires.filter(w =>
-    (w.from.type === 'esp32' && w.from.side === 'left' && w.from.idx === 3) ||
-    (w.to.type === 'esp32' && w.to.side === 'left' && w.to.idx === 3)
-  );
-  if (gpio2Wires.length === 0) {
-    let on = true;
-    const t = setInterval(() => {
-      const el = document.getElementById('gpio2-led');
-      const glowEl = document.getElementById('gpio2-led-glow');
-      if (el) el.setAttribute('fill', on ? 'url(#ledBlueLitGrad)' : 'url(#ledBlueGrad)');
-      if (glowEl) glowEl.style.opacity = on ? '0.7' : '0';
-      on = !on;
-    }, 500);
-    state.simTimers.push(t);
-    serialLog('GPIO2: Built-in LED blinking (no external circuit detected)', 'info');
-  }
-}
-
-function buildNetlist() {
-  const nets = {};
-  state.wires.forEach(w => {
-    const fromLabel = getEndpointLabel(w.from);
-    const toLabel = getEndpointLabel(w.to);
-    if (!nets[fromLabel]) nets[fromLabel] = [];
-    if (!nets[toLabel]) nets[toLabel] = [];
-    nets[fromLabel].push(toLabel);
-    nets[toLabel].push(fromLabel);
-  });
-  return nets;
-}
-
-function isConnectedToGPIO(comp, pinId) {
-  return state.wires.some(w => {
-    const fromComp = w.from.type === 'comp' && w.from.compId === comp.id && w.from.pinId === pinId;
-    const toComp = w.to.type === 'comp' && w.to.compId === comp.id && w.to.pinId === pinId;
-    return fromComp || toComp;
-  });
-}
-
-function getConnectedGPIO(comp, pinId) {
-  for (const w of state.wires) {
-    if (w.from.type === 'comp' && w.from.compId === comp.id && w.from.pinId === pinId && w.to.type === 'esp32') {
-      return w.to.pinDef;
-    }
-    if (w.to.type === 'comp' && w.to.compId === comp.id && w.to.pinId === pinId && w.from.type === 'esp32') {
-      return w.from.pinDef;
-    }
-  }
-  return null;
-}
-
-function simulateLED(comp, netlist) {
-  const aPin = getConnectedGPIO(comp, 'A');
-  const kPin = getConnectedGPIO(comp, 'K');
-  const hasGnd = state.wires.some(w => {
-    const ep = w.from.type === 'comp' && w.from.compId === comp.id ? w.to : (w.to.type === 'comp' && w.to.compId === comp.id ? w.from : null);
-    return ep && ep.type === 'esp32' && ep.pinDef && ep.pinDef.type === 'gnd';
-  }) || state.wires.some(w => {
-    const isComp = (w.from.type === 'comp' && w.from.compId === comp.id) || (w.to.type === 'comp' && w.to.compId === comp.id);
-    if (!isComp) return false;
-    const other = w.from.type === 'comp' ? w.to : w.from;
-    if (other.type === 'comp') {
-      const otherComp = state.components.find(c => c.id === other.compId);
-      return otherComp && otherComp.type === 'gnd_rail';
-    }
-    return false;
-  });
-
-  if (aPin || hasGnd) {
-    const gpioLabel = aPin ? aPin.label : 'D2';
-    serialLog(`LED (${comp.def.name}): Anode → ${gpioLabel}, Cathode → GND`, 'info');
-    serialLog(`LED: ILLUMINATED ✓`, 'info');
-    setLEDState(comp, true);
-
-    // Blink if it looks like a digital output pin
-    if (aPin && aPin.gpio !== null) {
-      let on = true;
-      const t = setInterval(() => { setLEDState(comp, on); on = !on; }, 800 + Math.random() * 400);
-      state.simTimers.push(t);
-    }
-  } else {
-    serialLog(`LED (${comp.def.name}): Incomplete circuit — no GND/GPIO`, 'warn');
-  }
-
-  updateSimReadout(comp.def.name, hasGnd ? 'ON' : 'OFF', '');
-}
-
-function simulateUltrasonic(comp, netlist) {
-  const trigPin = getConnectedGPIO(comp, 'TRIG');
-  const echoPin = getConnectedGPIO(comp, 'ECHO');
-  if (trigPin && echoPin) {
-    serialLog(`HC-SR04: TRIG → ${trigPin.label}, ECHO → ${echoPin.label}`, 'info');
-    let dist = 20;
-    const el = addSimReadout(comp.id, comp.def.name, 'Distance', '20', 'cm');
-    const t = setInterval(() => {
-      dist = Math.round(15 + Math.random() * 80);
-      if (el) { el.querySelector('.sim-value').textContent = dist; }
-      serialLog(`HC-SR04: Distance = ${dist}cm`, 'info');
-      document.querySelectorAll(`#${comp.id}`).forEach(g => {});
-    }, 1200);
-    state.simTimers.push(t);
-  } else {
-    serialLog(`HC-SR04: Not fully wired (need TRIG + ECHO + VCC + GND)`, 'warn');
-  }
-}
-
-function simulateDHT11(comp, netlist) {
-  const dataPin = getConnectedGPIO(comp, 'DATA');
-  if (dataPin) {
-    serialLog(`DHT11: DATA → ${dataPin.label}`, 'info');
-    let temp = 28, hum = 65;
-    const el = addSimReadout(comp.id, comp.def.name, 'Temp / Humidity', '28°C / 65%', '');
-    const t = setInterval(() => {
-      temp = Math.round(25 + Math.random() * 8);
-      hum = Math.round(60 + Math.random() * 20);
-      if (el) el.querySelector('.sim-value').textContent = `${temp}°C / ${hum}%`;
-      serialLog(`DHT11: Temp=${temp}°C, Humidity=${hum}%`, 'info');
-    }, 2000);
-    state.simTimers.push(t);
-  } else {
-    serialLog(`DHT11: DATA pin not connected to GPIO`, 'warn');
-  }
-}
-
-function simulatePot(comp, netlist) {
-  const outPin = getConnectedGPIO(comp, 'OUT');
-  if (outPin) {
-    serialLog(`Potentiometer: OUT → ${outPin.label} (ADC)`, 'info');
-    const el = addSimReadout(comp.id, comp.def.name, 'ADC Value', '512', '/ 4095');
-    const t = setInterval(() => {
-      const val = comp.value || 512;
-      if (el) el.querySelector('.sim-value').textContent = val;
-      const volts = ((val / 4095) * 3.3).toFixed(2);
-      serialLog(`Potentiometer: ADC=${val} (${volts}V)`, 'info');
-    }, 1500);
-    state.simTimers.push(t);
-  }
-}
-
-function simulateLDR(comp, netlist) {
-  const outPin = getConnectedGPIO(comp, '1') || getConnectedGPIO(comp, '2');
-  if (outPin) {
-    serialLog(`LDR: Connected to ${outPin.label}`, 'info');
-    const el = addSimReadout(comp.id, comp.def.name, 'Light Level', '75', '%');
-    const t = setInterval(() => {
-      const val = comp.value || 50;
-      const level = Math.round(val + (Math.random() - 0.5) * 10);
-      if (el) el.querySelector('.sim-value').textContent = Math.max(0, Math.min(100, level));
-      serialLog(`LDR: Light=${level}%`, 'info');
-    }, 1000);
-    state.simTimers.push(t);
-  }
-}
-
-function simulateBuzzer(comp, netlist) {
-  const plusPin = getConnectedGPIO(comp, '+');
-  if (plusPin) {
-    serialLog(`Buzzer: + → ${plusPin.label} → BEEP!`, 'info');
-    let buzzing = false;
-    const t = setInterval(() => {
-      buzzing = !buzzing;
-      const el = document.getElementById(comp.id+'_buzz');
-      if (el) el.setAttribute('fill', buzzing ? '#888' : '#222');
-    }, 400);
-    state.simTimers.push(t);
-  }
-}
-
-function pressButton(comp, pressed) {
-  serialLog(`Button: ${pressed ? 'PRESSED' : 'RELEASED'}`, 'info');
-  const btnEl = document.getElementById(comp.id+'_btn');
-  if (btnEl) btnEl.setAttribute('fill', pressed ? '#c0392b' : '#e74c3c');
-}
-
-function setLEDState(comp, on) {
-  const body = document.getElementById(comp.id+'_body');
-  const glow = document.getElementById(comp.id+'_glow');
-  const gradMap = { led_red: ['ledRedGrad','ledRedLitGrad'], led_green: ['ledGreenGrad','ledGreenLitGrad'], led_blue: ['ledBlueGrad','ledBlueLitGrad'] };
-  const [offGrad, litGrad] = gradMap[comp.type] || ['ledRedGrad','ledRedLitGrad'];
-  if (body) body.setAttribute('fill', on ? `url(#${litGrad})` : `url(#${offGrad})`);
-  if (glow) { glow.style.opacity = on ? '0.7' : '0'; }
-}
-
-function addSimReadout(id, name, label, value, unit) {
-  const container = document.getElementById('sim-readouts');
-  const existing = document.getElementById('readout_'+id);
-  if (existing) return existing;
-  const div = document.createElement('div');
-  div.className = 'sim-readout';
-  div.id = 'readout_'+id;
-  div.innerHTML = `<h4>${label}</h4><div class="sim-value">${value}</div><span class="sim-unit">${unit}</span>`;
-  container.appendChild(div);
-  return div;
-}
-
-function updateSimReadout(name, value, unit) {
-  document.querySelectorAll('.sim-readout h4').forEach(h => {
-    if (h.textContent === name) {
-      h.nextElementSibling.textContent = value;
-    }
-  });
-}
-
-function resetLEDs() {
-  state.components.forEach(comp => {
-    if (['led_red','led_green','led_blue'].includes(comp.type)) setLEDState(comp, false);
-  });
-  document.getElementById('gpio2-led').setAttribute('fill', 'url(#ledBlueGrad)');
-  const g2glow = document.getElementById('gpio2-led-glow'); if (g2glow) g2glow.style.opacity = '0';
-  document.getElementById('pwr-led').setAttribute('fill', 'url(#ledRedGrad)');
-  const pwrGlow = document.getElementById('pwr-led-glow'); if (pwrGlow) pwrGlow.style.opacity = '0';
-  document.getElementById('sim-readouts').innerHTML = `<div style="font-size:10px; color:var(--text3); margin-bottom:8px; text-transform:uppercase; letter-spacing:1px;">Live Simulation</div>`;
-}
-
-function stopSimulation() {
-  state.simTimers.forEach(t => clearInterval(t));
-  state.simTimers = [];
-  serialLog('--- Simulation stopped ---', 'info');
-}
-
-// ═══════════════════════════════════════════════
-//  SERIAL LOG
-// ═══════════════════════════════════════════════
-let serialCount = 0;
-function serialLog(msg, type = 'info') {
-  const out = document.getElementById('serial-out');
-  serialCount++;
-  const ts = String(serialCount).padStart(4, '0');
-  const div = document.createElement('div');
-  div.innerHTML = `<span class="log-ts">[${ts}]</span> <span class="log-${type}">${msg}</span>`;
-  out.appendChild(div);
-  out.scrollTop = out.scrollHeight;
-  if (out.children.length > 100) out.removeChild(out.firstChild);
-}
-
-// ═══════════════════════════════════════════════
-//  DRAG & DROP FROM PALETTE
-// ═══════════════════════════════════════════════
-let dragType = null;
-
-document.querySelectorAll('.comp-item').forEach(item => {
-  item.addEventListener('dragstart', e => {
-    dragType = item.dataset.type;
-    e.dataTransfer.effectAllowed = 'copy';
-  });
+codeEl.addEventListener('input',updateEditor);
+codeEl.addEventListener('scroll',()=>{ hlEl.scrollTop=codeEl.scrollTop; hlEl.scrollLeft=codeEl.scrollLeft; gutEl.scrollTop=codeEl.scrollTop; });
+codeEl.addEventListener('keydown',e=>{
+  if(e.key==='Tab'){ e.preventDefault();
+    const s=codeEl.selectionStart, en=codeEl.selectionEnd;
+    codeEl.value=codeEl.value.slice(0,s)+'  '+codeEl.value.slice(en);
+    codeEl.selectionStart=codeEl.selectionEnd=s+2; updateEditor(); }
 });
+function resetCode(){ codeEl.value=DEFAULT_CODE; updateEditor(); }
 
-canvasWrap.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
-canvasWrap.addEventListener('drop', e => {
-  e.preventDefault();
-  if (!dragType) return;
-  const rect = canvasWrap.getBoundingClientRect();
-  const x = e.clientX - rect.left;
-  const y = e.clientY - rect.top;
-  createComponent(dragType, x, y);
-  dragType = null;
+/* code panel resize */
+(function(){
+  const panel=document.getElementById('code-panel'), rz=document.getElementById('code-resizer');
+  let resizing=false;
+  rz.addEventListener('pointerdown',e=>{ resizing=true; e.preventDefault();
+    window.addEventListener('pointermove',doResize);
+    window.addEventListener('pointerup',()=>{resizing=false; window.removeEventListener('pointermove',doResize);},{once:true}); });
+  function doResize(e){ if(!resizing)return;
+    const h=Math.max(90,Math.min(window.innerHeight-160, window.innerHeight-e.clientY));
+    panel.style.height=h+'px'; panel.style.flexBasis=h+'px'; }
+})();
+
+/* ============================================================================
+   KEYBOARD
+   ========================================================================== */
+window.addEventListener('keydown',e=>{
+  if(document.activeElement===codeEl) return;
+  if(e.code==='Space'){ e.preventDefault(); toggleSim(); }
+  if(e.key==='Delete'||e.key==='Backspace'){ if(selected) deleteComp(selected); else if(selectedWire) delWire(selectedWire); }
+  if(e.key==='r'||e.key==='R'){ rotateSelected(); }
+  if(e.key==='Escape'){ wireStart=null; selectComp(null); selectWire(null); render(); }
+  if(e.key==='1') setMode('select'); if(e.key==='2') setMode('wire'); if(e.key==='3') setMode('delete');
 });
+setInterval(()=>{ if(simRunning) updateReadouts(); },800);
 
-// ═══════════════════════════════════════════════
-//  MOUSE INTERACTIONS
-// ═══════════════════════════════════════════════
-svg.addEventListener('mousemove', e => {
-  const rect = svg.getBoundingClientRect();
-  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-
-  // Wire preview
-  if (state.wiringFrom && wirePreviewEl) {
-    const { x: fx, y: fy } = state.wiringFrom.coord;
-    const midX = (fx + mx) / 2;
-    wirePreviewEl.setAttribute('d', `M${fx},${fy} C${midX},${fy} ${midX},${my} ${mx},${my}`);
-  }
-
-  // Drag component
-  if (state.dragComp) {
-    const comp = state.dragComp;
-    comp.x = mx - state.dragOffset.x;
-    comp.y = my - state.dragOffset.y;
-    const g = document.getElementById(comp.id);
-    if (g) g.setAttribute('transform', `translate(${comp.x},${comp.y})`);
-    // Update wires
-    updateWiresForComp(comp.id);
-  }
-});
-
-svg.addEventListener('mouseup', () => { state.dragComp = null; });
-
-svg.addEventListener('click', e => {
-  if (e.target === svg) {
-    if (state.wiringFrom) {
-      state.wiringFrom = null;
-      clearHighlights();
-      if (wirePreviewEl) { wirePreviewEl.remove(); wirePreviewEl = null; }
-      document.getElementById('mode-indicator').style.display = 'none';
-    }
-    deselectAll();
-  }
-});
-
-function updateWiresForComp(compId) {
-  state.wires.forEach(w => {
-    if ((w.from.type === 'comp' && w.from.compId === compId) ||
-        (w.to.type === 'comp' && w.to.compId === compId)) {
-      // Recompute coords
-      if (w.from.type === 'comp' && w.from.compId === compId) {
-        const comp = state.components.find(c => c.id === compId);
-        w.from.coord = getCompPinCoord(comp, w.from.pinId);
-      }
-      if (w.to.type === 'comp' && w.to.compId === compId) {
-        const comp = state.components.find(c => c.id === compId);
-        w.to.coord = getCompPinCoord(comp, w.to.pinId);
-      }
-      renderWire(w);
-    }
-  });
+/* ============================================================================
+   INIT — demo scene
+   ========================================================================== */
+function initDemo(){
+  resetCode(); buildPalette();
+  addComp('esp32', 120, 50);
+  addComp('led-red', 470, 110);
+  addComp('res-220', 350, 250);
+  addComp('pot', 480, 320);
+  render(); selectComp(null); updateReadouts();
+  serialPrint('<span class="dim">Serial monitor ready @ 115200 baud. Press ⚡ Flash or ▶ Run.</span>\n',true);
 }
-
-// ═══════════════════════════════════════════════
-//  MODE
-// ═══════════════════════════════════════════════
-function setMode(m) {
-  state.mode = m;
-  ['select','wire','delete'].forEach(mode => {
-    document.getElementById('btn-'+mode)?.classList.toggle('active', mode === m);
-  });
-  svg.style.cursor = m === 'wire' ? 'crosshair' : m === 'delete' ? 'not-allowed' : 'default';
-  if (m !== 'wire') {
-    state.wiringFrom = null;
-    clearHighlights();
-    if (wirePreviewEl) { wirePreviewEl.remove(); wirePreviewEl = null; }
-    document.getElementById('mode-indicator').style.display = 'none';
-  }
-}
-
-// ═══════════════════════════════════════════════
-//  SELECTION
-// ═══════════════════════════════════════════════
-function selectComponent(comp) {
-  state.selected = { type: 'comp', id: comp.id };
-  document.getElementById('no-selection').style.display = 'none';
-  document.getElementById('selection-props').style.display = 'block';
-  const fields = document.getElementById('prop-fields');
-  fields.innerHTML = `
-    <div class="prop-row"><label>Component</label><input value="${comp.def.name}" readonly/></div>
-    <div class="prop-row"><label>ID</label><input value="${comp.id}" readonly/></div>
-    ${comp.value !== null ? `<div class="prop-row"><label>Value (Ω)</label><input type="number" value="${comp.value}" onchange="updateCompValue('${comp.id}', this.value)"/></div>` : ''}
-    ${comp.type === 'potentiometer' ? `<div class="prop-row"><label>ADC (0-4095)</label><input type="range" min="0" max="4095" value="${comp.value||512}" oninput="updateCompValue('${comp.id}', this.value)"/></div>` : ''}
-    ${comp.type === 'ldr' ? `<div class="prop-row"><label>Light %</label><input type="range" min="0" max="100" value="${comp.value||50}" oninput="updateCompValue('${comp.id}', this.value)"/></div>` : ''}
-  `;
-}
-
-function selectWire(wire) {
-  state.selected = { type: 'wire', id: wire.id };
-  document.getElementById('no-selection').style.display = 'none';
-  document.getElementById('selection-props').style.display = 'block';
-  const fields = document.getElementById('prop-fields');
-  fields.innerHTML = `
-    <div class="prop-row"><label>From</label><input value="${getEndpointLabel(wire.from)}" readonly/></div>
-    <div class="prop-row"><label>To</label><input value="${getEndpointLabel(wire.to)}" readonly/></div>
-    <div class="prop-row"><label>Type</label><input value="${wire.class.replace('wire-','')}" readonly/></div>
-  `;
-}
-
-function deselectAll() {
-  state.selected = null;
-  document.getElementById('no-selection').style.display = 'block';
-  document.getElementById('selection-props').style.display = 'none';
-}
-
-function updateCompValue(compId, val) {
-  const comp = state.components.find(c => c.id === compId);
-  if (comp) comp.value = parseInt(val);
-}
-
-// ═══════════════════════════════════════════════
-//  DELETE
-// ═══════════════════════════════════════════════
-function deleteSelected() {
-  if (!state.selected) return;
-  if (state.selected.type === 'comp') deleteComponent(state.selected.id);
-  else deleteWire(state.selected.id);
-  deselectAll();
-}
-
-function deleteComponent(id) {
-  const el = document.getElementById(id);
-  if (el) el.remove();
-  state.components = state.components.filter(c => c.id !== id);
-  state.wires = state.wires.filter(w => {
-    if ((w.from.type === 'comp' && w.from.compId === id) || (w.to.type === 'comp' && w.to.compId === id)) {
-      const el = document.getElementById(w.id);
-      if (el) el.remove();
-      return false;
-    }
-    return true;
-  });
-}
-
-function deleteWire(id) {
-  const el = document.getElementById(id);
-  if (el) el.remove();
-  state.wires = state.wires.filter(w => w.id !== id);
-}
-
-function clearAll() {
-  if (!confirm('Clear all components and wires?')) return;
-  state.components.forEach(c => { const el = document.getElementById(c.id); if (el) el.remove(); });
-  state.wires.forEach(w => { const el = document.getElementById(w.id); if (el) el.remove(); });
-  state.components = [];
-  state.wires = [];
-  if (state.simRunning) toggleSim();
-  deselectAll();
-  document.querySelectorAll('.pin-pad').forEach(p => p.classList.remove('connected', 'highlighted'));
-}
-
-// ═══════════════════════════════════════════════
-//  TOOLTIPS
-// ═══════════════════════════════════════════════
-const tooltip = document.getElementById('tooltip');
-function showPinTooltip(pin, el, x, y) {
-  const extras = [];
-  if (pin.adc) extras.push(pin.adc);
-  if (pin.uart) extras.push(pin.uart);
-  if (pin.i2c) extras.push('I2C '+pin.i2c);
-  if (pin.spi) extras.push('SPI '+pin.spi);
-  if (pin.dac) extras.push('DAC'+pin.dac);
-  if (pin.touch) extras.push('Touch');
-  if (pin.led) extras.push('Built-in LED');
-  if (pin.type === 'input_only') extras.push('INPUT ONLY');
-  tooltip.innerHTML = `<b>${pin.label}</b>${pin.gpio !== null ? ` — GPIO${pin.gpio}` : ''}<br>${extras.join(' · ') || pin.type}`;
-  const rect = canvasWrap.getBoundingClientRect();
-  const elRect = el.getBoundingClientRect();
-  tooltip.style.left = (elRect.left - rect.left + 10) + 'px';
-  tooltip.style.top = (elRect.top - rect.top - 30) + 'px';
-  tooltip.style.display = 'block';
-}
-function showCompPinTooltip(comp, pin) {
-  tooltip.innerHTML = `<b>${comp.def.name}</b> — ${pin.label}`;
-  tooltip.style.display = 'block';
-}
-function hideTooltip() { tooltip.style.display = 'none'; }
-
-// ═══════════════════════════════════════════════
-//  KEYBOARD
-// ═══════════════════════════════════════════════
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') {
-    state.wiringFrom = null;
-    clearHighlights();
-    if (wirePreviewEl) { wirePreviewEl.remove(); wirePreviewEl = null; }
-    document.getElementById('mode-indicator').style.display = 'none';
-    deselectAll();
-  }
-  if (e.key === 'w' || e.key === 'W') setMode('wire');
-  if (e.key === 's' || e.key === 'S') setMode('select');
-  if (e.key === 'd' || e.key === 'D') setMode('delete');
-  if (e.key === 'Delete' && state.selected) deleteSelected();
-  if (e.key === ' ') { e.preventDefault(); toggleSim(); }
-});
-
-// ═══════════════════════════════════════════════
-//  INIT
-// ═══════════════════════════════════════════════
-renderESP32();
-setMode('wire');
-serialLog('ESP32 Simulator ready', 'info');
-serialLog('Drag components from the left panel onto the canvas', 'info');
-serialLog('Click pins to draw wires | Press SPACE to run', 'info');
+initDemo();
 </script>
 </body>
 </html>
