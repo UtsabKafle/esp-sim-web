@@ -11,6 +11,14 @@
     --text:#e6edf3; --text2:#9aa7b8; --text3:#5d6b7e;
     --accent:#3b9eff; --accent2:#1f6feb; --good:#3fb950; --warn:#e3b341; --bad:#f85149;
     --serial:#1eff7a;
+    --canvas1:#0f1620; --canvas2:#070a0f; --dot:#16202c;
+  }
+  /* clean bluish light theme */
+  body.light-theme{
+    --bg:#e9f0fb; --panel:#ffffff; --panel2:#f1f6fd; --line:#d3e0f1;
+    --text:#16263b; --text2:#4a5d75; --text3:#8195ad;
+    --accent:#1f6feb; --accent2:#1559c4; --good:#1f9d4d; --warn:#b5781a; --bad:#d63a31;
+    --canvas1:#dde8f8; --canvas2:#c4d6ef; --dot:#aebfd6;
   }
   *{box-sizing:border-box; margin:0; padding:0;}
   html,body{height:100%;}
@@ -71,7 +79,7 @@
 
   /* Canvas */
   #canvas-area{flex:1; position:relative; min-width:0; overflow:hidden;
-    background:radial-gradient(circle at 50% 30%,#0f1620,#070a0f 80%);}
+    background:radial-gradient(circle at 50% 30%,var(--canvas1),var(--canvas2) 80%);}
   #canvas-svg{position:absolute; inset:0; width:100%; height:100%;}
   #hint{position:absolute; left:14px; bottom:12px; font-size:11.5px; color:var(--text3);
     background:rgba(10,14,20,.7); border:1px solid var(--line); padding:6px 10px; border-radius:7px;
@@ -110,6 +118,9 @@
     display:flex; flex-direction:column; position:relative; min-height:90px;}
   #code-resizer{position:absolute; top:-3px; left:0; right:0; height:6px; cursor:ns-resize; z-index:10;}
   #code-resizer:hover{background:rgba(59,158,255,.25);}
+  #blockly-div{flex:1; min-height:0; width:100%; background:#1a2230;}
+  body.light-theme #blockly-div{background:#eef3fb;}
+  #blockly-toggle.on{border-color:var(--accent); color:#cfe6ff;}
   #code-head{height:34px; flex:0 0 34px; display:flex; align-items:center; gap:9px; padding:0 12px;
     background:linear-gradient(180deg,#141a24,#0d1219); border-bottom:1px solid var(--line);}
   #code-head .file{font-size:12px; color:var(--text2); font-family:"SF Mono",Menlo,monospace;}
@@ -169,6 +180,8 @@
   #drag-ghost{position:fixed; pointer-events:none; z-index:999; opacity:.85;
     filter:drop-shadow(0 6px 10px rgba(0,0,0,.6)); display:none;}
 </style>
+<!-- Google Blockly (self-contained via CDN) — used for block-based programming -->
+<script src="https://unpkg.com/blockly/blockly.min.js"></script>
 </head>
 <body>
 <div id="app">
@@ -183,11 +196,16 @@
     <div class="sep"></div>
     <button class="tb-btn" onclick="rotateSelected()">⟳ Rotate</button>
     <button class="tb-btn" onclick="clearCanvas()">🗑 Clear</button>
+    <div class="sep"></div>
+    <button class="tb-btn" onclick="saveProject()" title="Download circuit as .json">💾 Save</button>
+    <button class="tb-btn" onclick="loadProject()" title="Load circuit from .json">📂 Load</button>
+    <button class="tb-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle dark / light theme">☀️ Light</button>
     <div class="spacer"></div>
     <div class="status"><span class="dot" id="sim-dot"></span><span id="sim-status">Idle</span></div>
     <button class="tb-btn flash" onclick="flash()">⚡ Flash</button>
     <button class="tb-btn run" id="run-btn" onclick="toggleSim()">▶ Run</button>
   </div>
+  <input type="file" id="load-file" accept=".json,application/json" style="display:none" onchange="handleLoadFile(event)">
 
   <!-- Middle -->
   <div id="middle">
@@ -200,7 +218,7 @@
     <!-- Canvas -->
     <div id="canvas-area">
       <svg id="canvas-svg" xmlns="http://www.w3.org/2000/svg"></svg>
-      <div id="hint">Drag component onto board • Wire mode: click pin → pin • Right-click wire to bend • Press Space to run</div>
+      <div id="hint">Drag component onto board • Wire mode: drag pin → pin • Right-click wire to bend • Press Space to run</div>
     </div>
 
     <!-- Inspector -->
@@ -231,6 +249,7 @@
     <div id="code-head">
       <span class="file"><b>sketch.ino</b> — Arduino / C++</span>
       <div class="spacer"></div>
+      <button class="mini-btn" id="blockly-toggle" onclick="toggleBlockly()" title="Switch between text and visual blocks">🧩 Blocks</button>
       <button class="mini-btn" onclick="resetCode()">Reset</button>
     </div>
     <div id="editor-wrap">
@@ -240,6 +259,7 @@
         <textarea id="code" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
       </div>
     </div>
+    <div id="blockly-div" style="display:none;"></div>
   </div>
 </div>
 <svg id="drag-ghost" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -276,7 +296,7 @@ function sharedDefs(){
       <feGaussianBlur stdDeviation="4"/>
     </filter>
     <pattern id="dotgrid" width="22" height="22" patternUnits="userSpaceOnUse">
-      <circle cx="1.4" cy="1.4" r="1.4" fill="#16202c"/>
+      <circle cx="1.4" cy="1.4" r="1.4" fill="${typeof themeLight!=='undefined'&&themeLight?'#aebfd6':'#16202c'}"/>
     </pattern>
     <linearGradient id="lead" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#f4f6f8"/><stop offset="22%" stop-color="#c9d0d8"/>
@@ -734,6 +754,8 @@ const PALETTE_ORDER = ['esp32','led-red','led-green','led-blue','res-220','res-1
    ========================================================================== */
 let comps = [], wires = [], nextId = 1;
 let mode = 'select', selected = null, selectedWire = null, wireStart = null, simRunning = false;
+let themeLight = false;   /* dark/light theme */
+let wireDrag = null;      /* live drag-and-drop wiring temp state */
 const svg = document.getElementById('canvas-svg');
 const espState = {};
 function espPinHigh(g){ return espState[g]===1; }
@@ -812,6 +834,14 @@ function render(){
   s += `<rect x="0" y="0" width="100%" height="100%" fill="url(#dotgrid)"/>`;
   wires.forEach(w=>{ s+=renderWire(w); });
   if(wireStart){ s+=`<circle cx="${wireStart.x}" cy="${wireStart.y}" r="5" fill="#3b9eff" opacity="0.7"/>`; }
+  if(wireDrag){
+    const dx=wireDrag.x2-wireDrag.x1, c1x=wireDrag.x1+dx*0.5, c2x=wireDrag.x2-dx*0.5;
+    s+=`<path d="M${wireDrag.x1},${wireDrag.y1} C${c1x},${wireDrag.y1} ${c2x},${wireDrag.y2} ${wireDrag.x2},${wireDrag.y2}"
+        fill="none" stroke="#3b9eff" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="7 5"
+        opacity="0.9" style="pointer-events:none"/>
+      <circle cx="${wireDrag.x1}" cy="${wireDrag.y1}" r="5" fill="#3b9eff" style="pointer-events:none"/>
+      <circle cx="${wireDrag.x2}" cy="${wireDrag.y2}" r="4" fill="#fff" stroke="#3b9eff" stroke-width="1.6" style="pointer-events:none"/>`;
+  }
   comps.forEach(c=>{
     s+=`<g class="comp-g ${selected===c.id?'selected':''}" data-comp-id="${c.id}"
       transform="translate(${c.x},${c.y})">${instWrapper(c)}</g>`;
@@ -941,7 +971,7 @@ svg.addEventListener('pointerdown', e=>{
   const pin = e.target.closest('.pin');
   const wireEl = e.target.closest('[data-wire-id]');
   const compEl = e.target.closest('[data-comp-id]');
-  if(mode==='wire'){ if(pin) handleWirePin(pin.dataset.c, pin.dataset.p); return; }
+  if(mode==='wire'){ if(pin) startWireDrag(pin.dataset.c, pin.dataset.p, e); return; }
   if(mode==='delete'){
     if(wireEl){ wires=wires.filter(w=>w.id!==wireEl.dataset.wireId); render(); return; }
     if(compEl){ deleteComp(compEl.dataset.compId); return; }
@@ -1455,6 +1485,284 @@ function closeConnMap(){
 }
 
 
+/* ============================================================================
+   FEATURE: DRAG-AND-DROP WIRING
+   pointerdown on a pin → temp wire follows cursor → pointerup on a valid
+   target pin finalizes the connection; dropping in empty space cancels it.
+   Coordinates are translated through the SVG bounding box so the temp wire
+   anchors precisely to the pointer.
+   ========================================================================== */
+function svgPoint(e){
+  const rect = svg.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+function startWireDrag(compId, pin, e){
+  const wp = pinWorld(compId, pin);
+  if(!wp) return;
+  const p = svgPoint(e);
+  wireDrag = { compId, pin, x1: wp.x, y1: wp.y, x2: p.x, y2: p.y };
+  window.addEventListener('pointermove', moveWireDrag);
+  window.addEventListener('pointerup', endWireDrag, { once:true });
+  render();
+}
+function moveWireDrag(e){
+  if(!wireDrag) return;
+  const p = svgPoint(e);
+  wireDrag.x2 = p.x; wireDrag.y2 = p.y;
+  render();
+}
+function endWireDrag(e){
+  window.removeEventListener('pointermove', moveWireDrag);
+  if(!wireDrag){ return; }
+  /* the temp wire has pointer-events:none, so elementFromPoint returns the
+     pin (or component) actually sitting under the cursor */
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const pinEl = el && el.closest ? el.closest('.pin') : null;
+  if(pinEl){
+    const tc = pinEl.dataset.c, tp = pinEl.dataset.p;
+    const sameSelf = (tc === wireDrag.compId && tp === wireDrag.pin);
+    const from = `${wireDrag.compId}:${wireDrag.pin}`, to = `${tc}:${tp}`;
+    const dup = wires.some(w => (w.from===from&&w.to===to) || (w.from===to&&w.to===from));
+    if(!sameSelf && !dup){
+      wires.push({ id:'w'+(nextId++), from, to,
+        color: wireColor(wireDrag.compId, wireDrag.pin, tc, tp) });
+    }
+  }
+  wireDrag = null;
+  render(); updateReadouts();
+}
+
+/* ============================================================================
+   FEATURE: DARK / LIGHT THEME TOGGLE
+   ========================================================================== */
+function toggleTheme(){
+  themeLight = !themeLight;
+  document.body.classList.toggle('light-theme', themeLight);
+  const b = document.getElementById('theme-btn');
+  if(b) b.textContent = themeLight ? '🌙 Dark' : '☀️ Light';
+  render();                       /* re-render so the grid dots pick the theme */
+  if(blocklyWorkspace && blocklyMode) Blockly.svgResize(blocklyWorkspace);
+}
+
+/* ============================================================================
+   FEATURE: SAVE / LOAD PROJECT (.json)
+   ========================================================================== */
+function serializeState(){
+  return {
+    app: 'esp32-circuit-simulator', version: 1,
+    theme: themeLight ? 'light' : 'dark',
+    nextId,
+    comps: comps.map(c => ({ id:c.id, type:c.type, x:c.x, y:c.y, rot:c.rot||0,
+      value:c.value, val:c.val, color:c.color })),
+    wires: wires.map(w => ({ id:w.id, from:w.from, to:w.to, color:w.color,
+      bends:(w.bends||[]).map(b=>({x:b.x,y:b.y})) })),
+    code: codeEl.value,
+  };
+}
+function saveProject(){
+  const data = serializeState();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'esp32-circuit.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+  serialPrint('<span class="sys">Project saved → esp32-circuit.json</span>\n', true);
+}
+function loadProject(){ document.getElementById('load-file').click(); }
+function handleLoadFile(e){
+  const file = e.target.files && e.target.files[0];
+  if(!file){ return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    try { applyProject(JSON.parse(reader.result)); }
+    catch(err){ alert('Could not load file: invalid or corrupt project JSON.'); }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+}
+function applyProject(d){
+  if(!d || !Array.isArray(d.comps)){ alert('Not a valid ESP32 circuit project file.'); return; }
+  if(simRunning) stopSim();
+  /* rebuild components, re-attaching their renderer definition */
+  comps = d.comps.filter(c=>REGISTRY[c.type]).map(c=>{
+    const def = REGISTRY[c.type]();
+    const nc = { id:c.id, type:c.type, def, x:c.x, y:c.y, rot:c.rot||0 };
+    if(c.value!=null) nc.value=c.value;
+    if(c.val!=null)   nc.val=c.val;
+    if(c.color!=null) nc.color=c.color;
+    return nc;
+  });
+  wires = (d.wires||[]).map(w=>({ id:w.id, from:w.from, to:w.to, color:w.color, bends:w.bends||[] }));
+  /* keep id counter ahead of anything loaded */
+  let maxId = 0;
+  comps.concat(wires).forEach(o=>{ const n=parseInt(String(o.id).replace(/\D/g,'')); if(n>maxId)maxId=n; });
+  nextId = Math.max(d.nextId||0, maxId+1);
+  /* restore code + theme */
+  if(typeof d.code === 'string'){ codeEl.value = d.code; updateEditor(); }
+  const wantLight = d.theme === 'light';
+  if(wantLight !== themeLight) toggleTheme();
+  selectComp(null); selectWire(null); render(); updateReadouts();
+  serialPrint('<span class="sys">Project loaded ('+comps.length+' parts, '+wires.length+' wires).</span>\n', true);
+}
+
+/* ============================================================================
+   FEATURE: BLOCK-BASED PROGRAMMING (Google Blockly → Arduino C++)
+   A minimal block set for secondary-level students. Generated C++ is piped
+   invisibly into codeEl.value so the existing parseSketch() VM runs unchanged.
+   ========================================================================== */
+let blocklyMode = false, blocklyWorkspace = null, blocklyGen = null;
+
+const BLOCKLY_TOOLBOX = { kind:'flyoutToolbox', contents:[
+  { kind:'block', type:'setup_loop_wrapper' },
+  { kind:'block', type:'set_digital_pin' },
+  { kind:'block', type:'pin_state' },
+  { kind:'block', type:'delay_block' },
+]};
+
+function defineBlocklyBlocks(){
+  Blockly.defineBlocksWithJsonArray([
+    {
+      type:'setup_loop_wrapper',
+      message0:'⚙ setup — run once %1 %2',
+      args0:[{type:'input_dummy'},{type:'input_statement',name:'SETUP'}],
+      message1:'🔁 loop — repeat forever %1 %2',
+      args1:[{type:'input_dummy'},{type:'input_statement',name:'LOOP'}],
+      colour:'#5b7fdb', tooltip:'The main structure of an ESP32 program.',
+      helpUrl:''
+    },
+    {
+      type:'set_digital_pin',
+      message0:'set pin %1 to %2',
+      args0:[
+        {type:'field_dropdown', name:'PIN', options:[
+          ['2','2'],['4','4'],['5','5'],['12','12'],['13','13'],['14','14'],['15','15'],
+          ['18','18'],['19','19'],['21','21'],['22','22'],['23','23'],['25','25'],
+          ['26','26'],['27','27'],['32','32'],['33','33']]},
+        {type:'input_value', name:'STATE', check:'PinState'}
+      ],
+      inputsInline:true, previousStatement:null, nextStatement:null,
+      colour:'#3f9e57', tooltip:'digitalWrite() — turn a pin HIGH or LOW.'
+    },
+    {
+      type:'pin_state',
+      message0:'%1',
+      args0:[{type:'field_dropdown', name:'STATE', options:[['HIGH ⚡','HIGH'],['LOW ○','LOW']]}],
+      output:'PinState', colour:'#d08a2e', tooltip:'A pin level: HIGH (on) or LOW (off).'
+    },
+    {
+      type:'delay_block',
+      message0:'wait %1 milliseconds',
+      args0:[{type:'field_number', name:'MS', value:1000, min:0, precision:1}],
+      previousStatement:null, nextStatement:null,
+      colour:'#9a5bd0', tooltip:'delay() — pause the program.'
+    },
+  ]);
+}
+
+function setupBlocklyGenerator(){
+  /* resolve the JavaScript generator across Blockly versions */
+  blocklyGen = Blockly.JavaScript
+    || (Blockly.javascript && Blockly.javascript.javascriptGenerator);
+  if(!blocklyGen) return false;
+  const def = (type, fn) => {
+    if(blocklyGen.forBlock) blocklyGen.forBlock[type] = fn;
+    blocklyGen[type] = fn;
+  };
+  def('pin_state', b => [b.getFieldValue('STATE'), 0]);
+  def('delay_block', b => `delay(${b.getFieldValue('MS')});\n`);
+  def('set_digital_pin', b => {
+    const pin = b.getFieldValue('PIN');
+    let state = blocklyGen.valueToCode(b, 'STATE', 0) || 'HIGH';
+    return `digitalWrite(${pin}, ${state});\n`;
+  });
+  def('setup_loop_wrapper', b => {
+    const setup = blocklyGen.statementToCode(b, 'SETUP') || '';
+    const loop  = blocklyGen.statementToCode(b, 'LOOP')  || '';
+    return `void setup() {\n${setup}}\n\nvoid loop() {\n${loop}}\n`;
+  });
+  return true;
+}
+
+const BLOCKLY_SEED_XML = `
+<xml>
+  <block type="setup_loop_wrapper" x="30" y="30">
+    <statement name="SETUP"></statement>
+    <statement name="LOOP">
+      <block type="set_digital_pin"><field name="PIN">2</field>
+        <value name="STATE"><block type="pin_state"><field name="STATE">HIGH</field></block></value>
+        <next>
+          <block type="delay_block"><field name="MS">1000</field>
+            <next>
+              <block type="set_digital_pin"><field name="PIN">2</field>
+                <value name="STATE"><block type="pin_state"><field name="STATE">LOW</field></block></value>
+                <next><block type="delay_block"><field name="MS">1000</field></block></next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+</xml>`;
+
+function ensureBlockly(){
+  if(blocklyWorkspace) return true;
+  if(typeof Blockly === 'undefined'){
+    alert('Blockly could not be loaded (no internet connection?). The text editor still works.');
+    return false;
+  }
+  defineBlocklyBlocks();
+  if(!setupBlocklyGenerator()){ alert('Blockly code generator unavailable.'); return false; }
+  blocklyWorkspace = Blockly.inject('blockly-div', {
+    toolbox: BLOCKLY_TOOLBOX, scrollbars:true, trashcan:true,
+    zoom:{ controls:true, wheel:true, startScale:0.95 },
+    grid:{ spacing:24, length:2, colour:'#33415588', snap:true },
+  });
+  /* seed with a ready-made blink program */
+  try{
+    const dom = (Blockly.utils && Blockly.utils.xml && Blockly.utils.xml.textToDom)
+      ? Blockly.utils.xml.textToDom(BLOCKLY_SEED_XML)
+      : Blockly.Xml.textToDom(BLOCKLY_SEED_XML);
+    Blockly.Xml.domToWorkspace(dom, blocklyWorkspace);
+  }catch(err){ /* seeding is best-effort */ }
+  blocklyWorkspace.addChangeListener(() => { if(blocklyMode) generateFromBlocks(); });
+  /* keep the Blockly canvas in sync when the code panel is resized */
+  if(window.ResizeObserver){
+    new ResizeObserver(()=>{ if(blocklyMode && blocklyWorkspace) Blockly.svgResize(blocklyWorkspace); })
+      .observe(document.getElementById('blockly-div'));
+  }
+  return true;
+}
+function generateFromBlocks(){
+  if(!blocklyWorkspace || !blocklyGen) return;
+  let code = '';
+  try{ code = blocklyGen.workspaceToCode(blocklyWorkspace); }catch(err){ return; }
+  if(code && code.trim()){
+    codeEl.value = code;   /* invisibly feed the existing simulator VM */
+    updateEditor();
+  }
+}
+function toggleBlockly(){
+  const wantBlocks = !blocklyMode;
+  if(wantBlocks && !ensureBlockly()) return;
+  blocklyMode = wantBlocks;
+  document.getElementById('editor-wrap').style.display = blocklyMode ? 'none' : 'flex';
+  document.getElementById('blockly-div').style.display = blocklyMode ? 'block' : 'none';
+  const btn = document.getElementById('blockly-toggle');
+  btn.textContent = blocklyMode ? '📝 Text Editor' : '🧩 Blocks';
+  btn.classList.toggle('on', blocklyMode);
+  if(blocklyMode){
+    Blockly.svgResize(blocklyWorkspace);
+    generateFromBlocks();
+  }
+}
+/* keep Blockly canvas sized with the resizable panel */
+window.addEventListener('resize', ()=>{ if(blocklyWorkspace && blocklyMode) Blockly.svgResize(blocklyWorkspace); });
+
+/* ============================================================================
+   INIT — demo scene
+   ========================================================================== */
 function initDemo(){
   resetCode(); buildPalette();
   addComp('esp32', 120, 50);
