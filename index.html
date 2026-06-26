@@ -756,6 +756,178 @@ const FLAME_OBJ = ()=>({
     <path d="M21,6 C33,20 36,30 30,42 C40,38 36,18 36,18 C40,30 38,48 21,54 C4,48 2,30 6,18 C6,18 2,38 12,42 C6,30 9,20 21,6 Z" fill="url(#fl-t)"/></svg>`;}
 });
 
+/* ---------- OLED display (SSD1306 0.96" I²C) ---------- */
+const OLED = ()=>({
+  name:'OLED Display', sub:'128×64 I²C', w:82, h:74,
+  pins:[{name:'GND',x:24,y:7,kind:'gnd'},{name:'VCC',x:38,y:7,kind:'pwr'},
+        {name:'SCL',x:52,y:7,kind:'gpio'},{name:'SDA',x:66,y:7,kind:'gpio'}],
+  body(inst){
+    const lines = (inst.screenLines && inst.screenLines.length) ? inst.screenLines.slice(-5) : [];
+    let txt='';
+    if(lines.length){
+      lines.forEach((ln,i)=>{ txt+=`<text x="11" y="${30+i*9}" font-size="7.5" fill="#a6ecff" font-family="monospace">${String(ln).slice(0,18).replace(/[<&>]/g,'')}</text>`; });
+    } else {
+      txt=`<text x="41" y="44" font-size="8" fill="#3a6f8f" text-anchor="middle" font-family="monospace">${simRunning?'':'OLED'}</text>`;
+    }
+    let pads='';
+    this.pins.forEach(p=>{ pads+=`<rect x="${p.x-3}" y="3" width="6" height="8" rx="1" fill="#0c2030"/>
+      <circle cx="${p.x}" cy="7" r="2.6" fill="url(#gold)"/>
+      <text x="${p.x}" y="17" font-size="3.8" fill="#8fb6d4" text-anchor="middle" font-family="monospace">${p.name}</text>`; });
+    return `
+    <g filter="url(#fDrop)"><rect x="2" y="2" width="78" height="70" rx="4" fill="#0b1622" stroke="#05101a" stroke-width="1"/></g>
+    <rect x="6" y="18" width="70" height="50" rx="2" fill="#04111c"/>
+    <rect x="6" y="18" width="70" height="50" rx="2" fill="none" stroke="#1d3b52" stroke-width="1"/>
+    ${glare(14,24,8,3,0.06)}
+    ${txt}
+    ${pads}`;
+  },
+  thumb(){return `<svg width="46" height="42" viewBox="0 0 82 74">
+    <rect x="2" y="2" width="78" height="70" rx="4" fill="#0b1622"/>
+    <rect x="6" y="18" width="70" height="50" rx="2" fill="#04111c" stroke="#1d3b52"/>
+    <text x="11" y="34" font-size="8" fill="#a6ecff" font-family="monospace">Hello!</text>
+    <text x="11" y="46" font-size="8" fill="#a6ecff" font-family="monospace">ESP32</text></svg>`;}
+});
+
+/* ---------- Servo motor (SG90) ---------- */
+const SERVO = ()=>({
+  name:'Servo Motor', sub:'SG90', w:98, h:60,
+  pins:[{name:'GND',x:94,y:16,kind:'gnd'},{name:'VCC',x:94,y:28,kind:'pwr'},{name:'SIG',x:94,y:40,kind:'gpio'}],
+  body(inst){
+    const ang = (inst.angle==null?90:inst.angle), rot = ang-90;
+    let wires='';
+    [['#6a4a2a',16],['#d23a2a',28],['#e08a1a',40]].forEach(([col,y])=>{
+      wires+=`<path d="M62,${y} C74,${y} 80,${y} 94,${y}" stroke="${col}" stroke-width="3" fill="none" stroke-linecap="round"/>`; });
+    return `
+    <defs><linearGradient id="sv-${inst.id}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2aa6d6"/><stop offset="100%" stop-color="#1366a0"/></linearGradient></defs>
+    ${wires}
+    <g filter="url(#fDrop)">
+      <rect x="2" y="18" width="62" height="6" rx="2" fill="#1f7fb5"/>
+      <rect x="2" y="40" width="62" height="6" rx="2" fill="#1f7fb5"/>
+      <rect x="8" y="10" width="50" height="44" rx="3" fill="url(#sv-${inst.id})" stroke="#0c4a78" stroke-width="1"/>
+    </g>
+    <rect x="10" y="12" width="46" height="6" rx="2" fill="#fff" opacity="0.14"/>
+    <circle cx="26" cy="30" r="10" fill="#d3dae2" stroke="#8a929c" stroke-width="1"/>
+    <g transform="rotate(${rot} 26 30)">
+      <rect x="23.5" y="6" width="5" height="26" rx="2.5" fill="#eef1f4" stroke="#aab2bb" stroke-width="0.6"/>
+      <circle cx="26" cy="8" r="3.6" fill="#eef1f4" stroke="#aab2bb" stroke-width="0.6"/>
+      <circle cx="26" cy="8" r="1.2" fill="#7a8088"/>
+    </g>
+    <circle cx="26" cy="30" r="3.4" fill="#9aa3ad"/><circle cx="26" cy="30" r="1.4" fill="#5a5f66"/>
+    <text x="46" y="44" font-size="6.5" fill="#fff" text-anchor="middle" font-family="Arial" font-weight="bold">SG90</text>
+    <text x="${ang>90?70:18}" y="${rot>0?52:14}" font-size="6" fill="#0c4a78" text-anchor="middle" font-family="monospace">${Math.round(ang)}°</text>`;
+  },
+  thumb(){return `<svg width="50" height="32" viewBox="0 0 98 60"><defs>
+    <linearGradient id="sv-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2aa6d6"/><stop offset="100%" stop-color="#1366a0"/></linearGradient></defs>
+    <rect x="2" y="18" width="62" height="6" fill="#1f7fb5"/><rect x="2" y="40" width="62" height="6" fill="#1f7fb5"/>
+    <rect x="8" y="10" width="50" height="44" rx="3" fill="url(#sv-t)"/>
+    <circle cx="26" cy="30" r="10" fill="#d3dae2"/><rect x="23.5" y="6" width="5" height="26" rx="2.5" fill="#eef1f4"/>
+    <path d="M62,28 H92" stroke="#d23a2a" stroke-width="3"/></svg>`;}
+});
+
+/* ---------- Vibration sensor (SW-420) ---------- */
+const VIBRATION = ()=>({
+  name:'Vibration Sensor', sub:'SW-420', w:86, h:48,
+  pins:[{name:'DO',x:30,y:46,kind:'gpio'},{name:'GND',x:44,y:46,kind:'gnd'},{name:'VCC',x:58,y:46,kind:'pwr'}],
+  body(inst){
+    const on=inst.vibrating;
+    let pads='';
+    this.pins.forEach(p=>{ pads+=`<rect x="${p.x-3.5}" y="36" width="7" height="9" rx="1" fill="#0c2a14"/>
+      <circle cx="${p.x}" cy="42" r="3" fill="url(#gold)"/>
+      <text x="${p.x}" y="35" font-size="4.2" fill="#dce8ff" text-anchor="middle" font-family="monospace">${p.name}</text>`; });
+    return `
+    <g filter="url(#fDrop)"><rect x="2" y="2" width="82" height="40" rx="4" fill="url(#bluePcb)" stroke="#0a3a6a" stroke-width="1"/></g>
+    <rect x="2" y="2" width="82" height="3" rx="2" fill="#fff" opacity="0.12"/>
+    ${on?`<ellipse cx="20" cy="20" rx="16" ry="12" fill="#7ee7ff" opacity="0.5" filter="url(#fGlow)"/>`:''}
+    <!-- vibration switch barrel -->
+    <rect x="8" y="14" width="26" height="12" rx="6" fill="#1a1c1f" stroke="#000" stroke-width="0.8"/>
+    <rect x="10" y="17" width="22" height="2" fill="#3a3f47"/><rect x="10" y="21" width="22" height="2" fill="#3a3f47"/>
+    <circle cx="34" cy="20" r="2" fill="#c9cdd2"/>
+    <!-- trim pot + IC + leds -->
+    <circle cx="50" cy="14" r="6" fill="#1c5fa8"/><rect x="46.5" y="12.5" width="7" height="2" fill="#dfe6ee"/>
+    <rect x="60" y="9" width="20" height="12" rx="1" fill="url(#icBody)"/>
+    <text x="70" y="17" font-size="4" fill="#9aa0a8" text-anchor="middle" font-family="monospace">393</text>
+    <circle cx="48" cy="28" r="2.4" fill="#e8412f"/>
+    <circle cx="58" cy="28" r="2.4" fill="${on?'#36ff7e':'#0c3a1c'}"/>
+    <text x="30" y="33" font-size="4.6" fill="#fff" font-family="Arial" font-weight="bold">SW-420</text>
+    ${pads}`;
+  },
+  thumb(){return `<svg width="48" height="27" viewBox="0 0 86 48"><defs>
+    <linearGradient id="vib-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2b7fd6"/><stop offset="100%" stop-color="#0e4a85"/></linearGradient></defs>
+    <rect x="2" y="2" width="82" height="40" rx="4" fill="url(#vib-t)"/>
+    <rect x="8" y="14" width="26" height="12" rx="6" fill="#1a1c1f"/><circle cx="50" cy="14" r="6" fill="#1c5fa8"/>
+    <text x="30" y="34" font-size="6" fill="#fff" font-weight="bold">SW-420</text></svg>`;}
+});
+
+/* ---------- Gas sensor (MQ-2) ---------- */
+const GAS = ()=>({
+  name:'Gas Sensor', sub:'MQ-2', w:76, h:70,
+  pins:[{name:'AO',x:18,y:68,kind:'analog'},{name:'DO',x:32,y:68,kind:'gpio'},
+        {name:'GND',x:46,y:68,kind:'gnd'},{name:'VCC',x:60,y:68,kind:'pwr'}],
+  body(inst){
+    const lvl=inst.level==null?20:inst.level, alarm=lvl>50;
+    let mesh='';
+    for(let i=-3;i<=3;i++){ mesh+=`<line x1="${38+i*4}" y1="6" x2="${38+i*4}" y2="38" stroke="#7a8088" stroke-width="0.7" opacity="0.7"/>`; }
+    for(let j=0;j<5;j++){ mesh+=`<line x1="16" y1="${10+j*6}" x2="60" y2="${10+j*6}" stroke="#7a8088" stroke-width="0.7" opacity="0.7"/>`; }
+    let pads='';
+    this.pins.forEach(p=>{ pads+=`<rect x="${p.x-3.5}" y="58" width="7" height="9" rx="1" fill="#0c2a14"/>
+      <circle cx="${p.x}" cy="64" r="3" fill="url(#gold)"/>
+      <text x="${p.x}" y="57" font-size="4.2" fill="#dce8ff" text-anchor="middle" font-family="monospace">${p.name}</text>`; });
+    return `
+    <g filter="url(#fDrop)"><rect x="4" y="40" width="68" height="18" rx="3" fill="#9a1f2a" stroke="#5e0f16" stroke-width="1"/></g>
+    <rect x="4" y="40" width="68" height="3" rx="2" fill="#fff" opacity="0.12"/>
+    <text x="38" y="53" font-size="6" fill="#ffd9d9" text-anchor="middle" font-family="Arial" font-weight="bold">MQ-2</text>
+    <!-- steel mesh sensing cap -->
+    <g filter="url(#fDrop)"><ellipse cx="38" cy="22" rx="24" ry="20" fill="url(#metalCan)" stroke="#4a4f56" stroke-width="1"/></g>
+    <clipPath id="gasclip-${inst.id}"><ellipse cx="38" cy="22" rx="22" ry="18"/></clipPath>
+    <g clip-path="url(#gasclip-${inst.id})">${mesh}</g>
+    <ellipse cx="38" cy="22" rx="22" ry="18" fill="none" stroke="#3a3f45" stroke-width="1"/>
+    ${alarm?`<ellipse cx="38" cy="22" rx="26" ry="22" fill="#ff7a1a" opacity="0.4" filter="url(#fGlow)"/>`:''}
+    ${glare(28,14,5,3,0.5)}
+    ${pads}`;
+  },
+  thumb(){return `<svg width="44" height="40" viewBox="0 0 76 70"><defs>
+    <radialGradient id="gas-t" cx="32%" cy="28%" r="80%"><stop offset="0%" stop-color="#f2f4f6"/><stop offset="70%" stop-color="#878e96"/><stop offset="100%" stop-color="#4a4f56"/></radialGradient></defs>
+    <rect x="4" y="40" width="68" height="18" rx="3" fill="#9a1f2a"/><text x="38" y="53" font-size="7" fill="#ffd9d9" text-anchor="middle" font-weight="bold">MQ-2</text>
+    <ellipse cx="38" cy="22" rx="24" ry="20" fill="url(#gas-t)"/></svg>`;}
+});
+
+/* ---------- Rain drop sensor ---------- */
+const RAIN = ()=>({
+  name:'Rain Sensor', sub:'Raindrop', w:88, h:60,
+  pins:[{name:'AO',x:22,y:58,kind:'analog'},{name:'DO',x:36,y:58,kind:'gpio'},
+        {name:'GND',x:50,y:58,kind:'gnd'},{name:'VCC',x:64,y:58,kind:'pwr'}],
+  body(inst){
+    const lvl=inst.level==null?0:inst.level, wet=lvl>50;
+    let drops='';
+    const n=Math.round(lvl/100*7);
+    for(let i=0;i<n;i++){ const x=14+ (i*9)%56, y=10+((i*13)%18);
+      drops+=`<circle cx="${x}" cy="${y}" r="2.4" fill="#6fc3ff" opacity="0.85"/><ellipse cx="${x}" cy="${y-2}" rx="0.8" ry="1.4" fill="#cdeaff" opacity="0.8"/>`; }
+    let pads='';
+    this.pins.forEach(p=>{ pads+=`<rect x="${p.x-3.5}" y="48" width="7" height="9" rx="1" fill="#0c2a14"/>
+      <circle cx="${p.x}" cy="54" r="3" fill="url(#gold)"/>
+      <text x="${p.x}" y="47" font-size="4.2" fill="#dce8ff" text-anchor="middle" font-family="monospace">${p.name}</text>`; });
+    // collector plate (gold serpentine traces)
+    let traces='';
+    for(let i=0;i<8;i++){ traces+=`<line x1="${10+i*8}" y1="6" x2="${10+i*8}" y2="34" stroke="#caa340" stroke-width="2"/>`; }
+    return `
+    <g filter="url(#fDrop)"><rect x="4" y="4" width="76" height="34" rx="3" fill="#15392a" stroke="#0a2418" stroke-width="1"/></g>
+    <g clip-path="none">${traces}</g>
+    <rect x="4" y="4" width="76" height="34" rx="3" fill="none" stroke="#0a2418" stroke-width="1"/>
+    ${wet?`<rect x="4" y="4" width="76" height="34" rx="3" fill="#3aa0ff" opacity="0.18"/>`:''}
+    ${drops}
+    <g filter="url(#fDrop)"><rect x="22" y="40" width="44" height="12" rx="2" fill="url(#bluePcb)"/></g>
+    <text x="44" y="48.5" font-size="5.5" fill="#fff" text-anchor="middle" font-family="Arial" font-weight="bold">RAIN</text>
+    ${pads}`;
+  },
+  thumb(){return `<svg width="50" height="34" viewBox="0 0 88 60"><defs>
+    <linearGradient id="rain-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2b7fd6"/><stop offset="100%" stop-color="#0e4a85"/></linearGradient></defs>
+    <rect x="4" y="4" width="76" height="34" rx="3" fill="#15392a"/>
+    <line x1="14" y1="6" x2="14" y2="34" stroke="#caa340" stroke-width="2"/><line x1="30" y1="6" x2="30" y2="34" stroke="#caa340" stroke-width="2"/>
+    <line x1="46" y1="6" x2="46" y2="34" stroke="#caa340" stroke-width="2"/><line x1="62" y1="6" x2="62" y2="34" stroke="#caa340" stroke-width="2"/>
+    <rect x="22" y="40" width="44" height="12" rx="2" fill="url(#rain-t)"/><text x="44" y="49" font-size="6" fill="#fff" text-anchor="middle" font-weight="bold">RAIN</text></svg>`;}
+});
+
 /* ---------- ESP32 dev board ---------- */
 const ESP_PINS_L = ['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'];
 const ESP_PINS_R = ['D23','D22','TX0','RX0','D21','GND','D19','D18','D5','TX2','RX2','D4','D0','D2','D15'];
@@ -864,10 +1036,11 @@ const REGISTRY = {
   'led-red':()=>LED('red'), 'led-green':()=>LED('green'), 'led-blue':()=>LED('blue'),
   'res-220':()=>RESISTOR('220'), 'res-1k':()=>RESISTOR('1k'), 'res-10k':()=>RESISTOR('10k'),
   'hcsr04':HCSR04, 'dht11':DHT11, 'button':BUTTON, 'ldr':LDR, 'pot':POT, 'buzzer':BUZZER,
-  'flame-sensor':FLAME_SENSOR, 'obstacle':OBSTACLE, 'flame':FLAME_OBJ, 'esp32':ESP32,
+  'flame-sensor':FLAME_SENSOR, 'oled':OLED, 'servo':SERVO, 'vibration':VIBRATION, 'gas':GAS, 'rain':RAIN,
+  'obstacle':OBSTACLE, 'flame':FLAME_OBJ, 'esp32':ESP32,
 };
 const PALETTE_ORDER = ['esp32','led-red','led-green','led-blue','res-220','res-1k','res-10k',
-  'pot','button','ldr','buzzer','dht11','hcsr04','flame-sensor','obstacle','flame'];
+  'pot','button','ldr','buzzer','dht11','hcsr04','flame-sensor','oled','servo','vibration','gas','rain','obstacle','flame'];
 
 /* ============================================================================
    STATE
@@ -931,6 +1104,11 @@ function addComp(type,x,y){
   if(type.startsWith('res-')) c.value=type.split('-')[1];
   if(type==='pot') c.val=2048;
   if(type==='button') c.color='#e8412f';
+  if(type==='servo') c.angle=90;
+  if(type==='vibration') c.vibrating=false;
+  if(type==='gas') c.level=20;
+  if(type==='rain') c.level=0;
+  if(type==='oled') c.screenLines=[];
   comps.push(c); render(); selectComp(c.id);
   return c;
 }
@@ -1237,6 +1415,25 @@ function updateInspector(){
     rows+=`<div class="prop-row"><label>ADC value</label><span class="v">${c.val}</span></div>
       <div class="prop-row"><label></label><span style="font-size:11px;color:var(--text3)">drag the knob to change</span></div>`;
   }
+  if(c.type==='gas' || c.type==='rain'){
+    const lbl = c.type==='gas' ? 'Gas level' : 'Wetness';
+    rows+=`<div class="prop-row"><label>${lbl}</label><span class="v">${c.level||0}%</span></div>
+      <div class="prop-row"><input type="range" min="0" max="100" value="${c.level||0}" style="width:100%"
+        oninput="setSensorLevel('${c.id}',this.value)"></div>
+      <div class="prop-row"><label></label><span style="font-size:11px;color:var(--text3)">slide to simulate</span></div>`;
+  }
+  if(c.type==='vibration'){
+    rows+=`<div class="prop-row"><label>State</label><span class="v">${c.vibrating?'⚡ shaking':'still'}</span></div>
+      <div class="prop-row"><label></label><button class="mini-btn" onclick="toggleVibration('${c.id}')">${c.vibrating?'Stop shaking':'Shake it'}</button></div>`;
+  }
+  if(c.type==='servo'){
+    rows+=`<div class="prop-row"><label>Angle</label><span class="v">${Math.round(c.angle==null?90:c.angle)}°</span></div>
+      <div class="prop-row"><input type="range" min="0" max="180" value="${c.angle==null?90:c.angle}" style="width:100%"
+        oninput="setServoAngle('${c.id}',this.value)"></div>`;
+  }
+  if(c.type==='oled'){
+    rows+=`<div class="prop-row"><label></label><button class="mini-btn" onclick="oledClearOne('${c.id}')">Clear screen</button></div>`;
+  }
   rows+=`<div class="prop-row"><label>Position</label><span style="color:var(--text3);font-size:11px">${Math.round(c.x)}, ${Math.round(c.y)}</span></div>
     <div class="prop-row"><label></label>
       <span><button class="mini-btn" onclick="rotateSelected()">⟳ Rotate</button>
@@ -1245,6 +1442,10 @@ function updateInspector(){
 }
 function setResVal(id,v){ const c=comps.find(x=>x.id===id); c.value=v; render(); updateInspector(); }
 function setBtnColor(id,v){ const c=comps.find(x=>x.id===id); c.color=v; render(); }
+function setSensorLevel(id,v){ const c=comps.find(x=>x.id===id); if(c){ c.level=parseInt(v); render(); updateInspector(); updateReadouts(); } }
+function toggleVibration(id){ const c=comps.find(x=>x.id===id); if(c){ c.vibrating=!c.vibrating; render(); updateInspector(); updateReadouts(); } }
+function setServoAngle(id,v){ const c=comps.find(x=>x.id===id); if(c){ c.angle=parseInt(v); render(); updateInspector(); updateReadouts(); } }
+function oledClearOne(id){ const c=comps.find(x=>x.id===id); if(c){ c.screenLines=[]; render(); } }
 function setWireColor(id,v){ const w=wires.find(x=>x.id===id); w.color=v; render(); }
 function clearBends(id){ const w=wires.find(x=>x.id===id); if(w) w.bends=[]; render(); updateInspector(); }
 function delWire(id){ wires=wires.filter(w=>w.id!==id); selectWire(null); render(); updateReadouts(); }
@@ -1325,6 +1526,9 @@ function cppToJs(body){
     .replace(/\breadDistance\s*\(/g,'_dist(')
     .replace(/\bflameDetected\s*\(/g,'_flameD(')
     .replace(/\bflameLevel\s*\(/g,'_flameA(')
+    .replace(/\bservoWrite\s*\(/g,'_servo(')
+    .replace(/\boledClear\s*\(/g,'_oledClear(')
+    .replace(/\boledPrint\s*\(/g,'_oled(')
     .replace(/\bmillis\s*\(/g,'_millis(')
     .replace(/\bdelay\s*\(/g,'await _delay(');
   // C/C++ type declarations → JS let
@@ -1335,7 +1539,7 @@ function cppToJs(body){
 function buildRunner(setupBody, loopBody){
   const js = `
     "use strict";
-    const {_dw,_aw,_dr,_ar,_delay,_println,_print,_noop,_dist,_flameD,_flameA,_millis,_stopped,_err,_gap,_setTimer}=api;
+    const {_dw,_aw,_dr,_ar,_delay,_println,_print,_noop,_dist,_flameD,_flameA,_servo,_oled,_oledClear,_millis,_stopped,_err,_gap,_setTimer}=api;
     const HIGH=1,LOW=0,INPUT=0,OUTPUT=1,INPUT_PULLUP=2,LED_BUILTIN=2;
     return (async function(){
       async function setup(){ ${cppToJs(setupBody)} }
@@ -1372,6 +1576,9 @@ const SIM_API = {
   _dist:(t)=> ultrasonicDistanceByPin(normPin(t)),
   _flameD:(p)=> flameDigitalByPin(normPin(p)),
   _flameA:(p)=> flameAnalogByPin(normPin(p)),
+  _servo:(p,angle)=> servoWriteByPin(normPin(p), Number(angle)||0),
+  _oled:(x)=> oledPrintAll(fmtVal(x)),
+  _oledClear:()=> oledClearAll(),
   _println:(x)=> serialPrint(fmtVal(x)+'\n'),
   _print:(x)=> serialPrint(fmtVal(x)),
   _noop:()=>{},
@@ -1432,6 +1639,9 @@ function digitalReadValue(gpio){
   if(root!=null) comps.forEach(c=>{
     if(c.type==='button'){ ['1a','2a','1b','2b'].forEach(pn=>{ if(net.find(c.id+':'+pn)===root && c.pressed) v=1; }); }
     if(c.type==='flame-sensor'){ if(net.find(c.id+':DO')===root && flameDist(c)<=FLAME_RANGE) v=1; }
+    if(c.type==='vibration'){ if(net.find(c.id+':DO')===root && c.vibrating) v=1; }
+    if(c.type==='gas'){ if(net.find(c.id+':DO')===root && (c.level||0)>50) v=1; }
+    if(c.type==='rain'){ if(net.find(c.id+':DO')===root && (c.level||0)>50) v=1; }
   });
   if(!v && espState[gpio]!=null) v=espState[gpio];
   return v;
@@ -1441,10 +1651,25 @@ function analogReadValue(gpio){
   if(root!=null) comps.forEach(c=>{
     if(c.type==='pot' && net.find(c.id+':W')===root) v=c.val;
     if(c.type==='flame-sensor' && net.find(c.id+':AO')===root) v=flameLevelOf(c);
+    if(c.type==='gas'  && net.find(c.id+':AO')===root) v=Math.round((c.level||0)/100*4095);
+    if(c.type==='rain' && net.find(c.id+':AO')===root) v=Math.round((c.level||0)/100*4095);
     if(c.type==='ldr' && (net.find(c.id+':1')===root || net.find(c.id+':2')===root)) v=2048;
   });
   return v;
 }
+/* ---- actuators (OLED, servo) ---- */
+function servoWriteByPin(gpio, angle){
+  angle=Math.max(0,Math.min(180,angle));
+  const net=buildNets();
+  let s=sensorOnNet(net,gpio,'servo',['SIG']) || comps.find(c=>c.type==='servo');
+  if(s){ s.angle=angle; render(); }
+}
+function oledPrintAll(text){
+  let any=false;
+  comps.forEach(c=>{ if(c.type==='oled'){ (c.screenLines||(c.screenLines=[])).push(text); if(c.screenLines.length>5) c.screenLines.shift(); any=true; } });
+  if(any) render();
+}
+function oledClearAll(){ comps.forEach(c=>{ if(c.type==='oled') c.screenLines=[]; }); render(); }
 
 /* ============================================================================
    SIMULATION CONTROL
@@ -1456,6 +1681,7 @@ function startSim(){
   document.getElementById('sim-dot').classList.add('on');
   document.getElementById('sim-status').textContent='Running';
   for(const k in espState) delete espState[k];
+  comps.forEach(c=>{ if(c.type==='oled') c.screenLines=[]; });   /* fresh display each run */
   let err=null, runner=null;
   try{
     const code=applyDefines(stripComments(document.getElementById('code').value));
@@ -1516,6 +1742,14 @@ function updateReadouts(){
   comps.filter(c=>c.type==='flame-sensor').forEach((c,i)=>{
     const det=flameDist(c)<=FLAME_RANGE;
     rows+=`<div class="readout"><span>Flame ${i+1}</span><span class="v">${det?'🔥 '+flameLevelOf(c):'none'}</span></div>`; });
+  comps.filter(c=>c.type==='gas').forEach((c,i)=>{
+    rows+=`<div class="readout"><span>Gas ${i+1}</span><span class="v">${Math.round((c.level||0)/100*4095)} ${(c.level||0)>50?'⚠':''}</span></div>`; });
+  comps.filter(c=>c.type==='rain').forEach((c,i)=>{
+    rows+=`<div class="readout"><span>Rain ${i+1}</span><span class="v">${(c.level||0)}% ${(c.level||0)>50?'💧':''}</span></div>`; });
+  comps.filter(c=>c.type==='vibration').forEach((c,i)=>{
+    rows+=`<div class="readout"><span>Vibration ${i+1}</span><span class="v">${c.vibrating?'⚡ shaking':'still'}</span></div>`; });
+  comps.filter(c=>c.type==='servo').forEach((c,i)=>{
+    rows+=`<div class="readout"><span>Servo ${i+1}</span><span class="v">${Math.round(c.angle==null?90:c.angle)}°</span></div>`; });
   comps.filter(c=>c.type.startsWith('led-')).forEach((c,i)=>{
     rows+=`<div class="readout"><span>LED ${i+1}</span><span class="v">${c.lit?'ON':'off'}</span></div>`; });
   ro.innerHTML=rows;
@@ -1772,26 +2006,41 @@ function toggleTheme(){
    FEATURE: SAVE / LOAD PROJECT (.json)
    ========================================================================== */
 function serializeState(){
+  let blocks = null;
+  /* save the visual block program too (Blockly workspace state) */
+  if(blocklyWorkspace && Blockly.serialization && Blockly.serialization.workspaces){
+    try{ blocks = Blockly.serialization.workspaces.save(blocklyWorkspace); }catch(e){ blocks=null; }
+  }
   return {
-    app: 'esp32-circuit-simulator', version: 1,
+    app: 'esp32-circuit-simulator', version: 2,
     theme: themeLight ? 'light' : 'dark',
     nextId,
     comps: comps.map(c => ({ id:c.id, type:c.type, x:c.x, y:c.y, rot:c.rot||0,
-      value:c.value, val:c.val, color:c.color })),
+      value:c.value, val:c.val, color:c.color, level:c.level, angle:c.angle,
+      vibrating:c.vibrating, screenLines:c.screenLines })),
     wires: wires.map(w => ({ id:w.id, from:w.from, to:w.to, color:w.color,
       bends:(w.bends||[]).map(b=>({x:b.x,y:b.y})) })),
     code: codeEl.value,
+    blocksMode: blocklyMode,
+    blocks,                       /* visual blocks workspace */
   };
 }
+function sanitizeFilename(n){
+  n=(n||'').trim().replace(/[\\/:*?"<>|]+/g,'_').replace(/\.json$/i,'');
+  return n || 'esp32-circuit';
+}
 function saveProject(){
+  const raw = prompt('Save project as… (file name)', 'esp32-circuit');
+  if(raw===null) return;         /* user cancelled */
+  const name = sanitizeFilename(raw);
   const data = serializeState();
   const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'esp32-circuit.json';
+  a.download = name + '.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
-  serialPrint('<span class="sys">Project saved → esp32-circuit.json</span>\n', true);
+  serialPrint(`<span class="sys">Project saved → ${name}.json (code, blocks &amp; circuit)</span>\n`, true);
 }
 function loadProject(){ document.getElementById('load-file').click(); }
 function handleLoadFile(e){
@@ -1812,9 +2061,13 @@ function applyProject(d){
   comps = d.comps.filter(c=>REGISTRY[c.type]).map(c=>{
     const def = REGISTRY[c.type]();
     const nc = { id:c.id, type:c.type, def, x:c.x, y:c.y, rot:c.rot||0 };
-    if(c.value!=null) nc.value=c.value;
-    if(c.val!=null)   nc.val=c.val;
-    if(c.color!=null) nc.color=c.color;
+    if(c.value!=null)     nc.value=c.value;
+    if(c.val!=null)       nc.val=c.val;
+    if(c.color!=null)     nc.color=c.color;
+    if(c.level!=null)     nc.level=c.level;
+    if(c.angle!=null)     nc.angle=c.angle;
+    if(c.vibrating!=null) nc.vibrating=c.vibrating;
+    if(Array.isArray(c.screenLines)) nc.screenLines=c.screenLines.slice();
     return nc;
   });
   wires = (d.wires||[]).map(w=>({ id:w.id, from:w.from, to:w.to, color:w.color, bends:w.bends||[] }));
@@ -1826,8 +2079,16 @@ function applyProject(d){
   if(typeof d.code === 'string'){ codeEl.value = d.code; updateEditor(); }
   const wantLight = d.theme === 'light';
   if(wantLight !== themeLight) toggleTheme();
+  /* restore the visual blocks workspace, if present */
+  if(d.blocks && typeof Blockly!=='undefined' && ensureBlockly() &&
+     Blockly.serialization && Blockly.serialization.workspaces){
+    try{ Blockly.serialization.workspaces.load(d.blocks, blocklyWorkspace); }
+    catch(e){ /* ignore malformed block data */ }
+    if(d.blocksMode && !blocklyMode) toggleBlockly();
+    else if(!d.blocksMode && blocklyMode) toggleBlockly();
+  }
   selectComp(null); selectWire(null); render(); updateReadouts();
-  serialPrint('<span class="sys">Project loaded ('+comps.length+' parts, '+wires.length+' wires).</span>\n', true);
+  serialPrint('<span class="sys">Project loaded ('+comps.length+' parts, '+wires.length+' wires, code &amp; blocks).</span>\n', true);
 }
 
 /* ============================================================================
@@ -1850,6 +2111,9 @@ const BLOCKLY_TOOLBOX = { kind:'categoryToolbox', contents:[
     { kind:'block', type:'pin_state' },
     { kind:'block', type:'serial_print' },
     { kind:'block', type:'say_text' },
+    { kind:'block', type:'servo_write' },
+    { kind:'block', type:'oled_print' },
+    { kind:'block', type:'oled_clear' },
   ]},
   { kind:'category', name:'Sensors', colour:'#c8553d', contents:[
     { kind:'block', type:'read_digital_pin' },
@@ -1857,6 +2121,11 @@ const BLOCKLY_TOOLBOX = { kind:'categoryToolbox', contents:[
     { kind:'block', type:'ultrasonic_read' },
     { kind:'block', type:'flame_read_digital' },
     { kind:'block', type:'flame_read_analog' },
+    { kind:'block', type:'gas_read_analog' },
+    { kind:'block', type:'gas_read_digital' },
+    { kind:'block', type:'rain_read_analog' },
+    { kind:'block', type:'rain_read_digital' },
+    { kind:'block', type:'vibration_read' },
   ]},
   { kind:'category', name:'Logic', colour:'#8a5fd0', contents:[
     { kind:'block', type:'if_do' },
@@ -1960,6 +2229,43 @@ function defineBlocklyBlocks(){
              {type:'input_value', name:'B', check:'Number'}],
       inputsInline:true, output:'Boolean', colour:'#8a5fd0', tooltip:'Compare two numbers.'
     },
+    /* ---- actuators ---- */
+    {
+      type:'servo_write', message0:'servo on pin %1 to %2 °',
+      args0:[PIN(), {type:'field_number', name:'ANGLE', value:90, min:0, max:180, precision:1}],
+      inputsInline:true, previousStatement:null, nextStatement:null, colour:'#3f9e57',
+      tooltip:'servoWrite() — rotate the servo horn to an angle (0–180°).'
+    },
+    {
+      type:'oled_print', message0:'OLED show %1', args0:[{type:'input_value', name:'MSG'}],
+      inputsInline:true, previousStatement:null, nextStatement:null, colour:'#3f9e57',
+      tooltip:'Print a line of text/number to the OLED display.'
+    },
+    {
+      type:'oled_clear', message0:'OLED clear screen',
+      previousStatement:null, nextStatement:null, colour:'#3f9e57', tooltip:'Clear the OLED display.'
+    },
+    /* ---- extra sensors ---- */
+    {
+      type:'gas_read_analog', message0:'gas level pin %1', args0:[PIN()],
+      output:'Number', colour:'#c8553d', tooltip:'MQ-2 analog gas concentration (0–4095).'
+    },
+    {
+      type:'gas_read_digital', message0:'gas alarm? pin %1', args0:[PIN()],
+      output:'Number', colour:'#c8553d', tooltip:'MQ-2 digital output — 1 when gas exceeds the threshold.'
+    },
+    {
+      type:'rain_read_analog', message0:'rain level pin %1', args0:[PIN()],
+      output:'Number', colour:'#c8553d', tooltip:'Rain sensor analog wetness (0–4095).'
+    },
+    {
+      type:'rain_read_digital', message0:'raining? pin %1', args0:[PIN()],
+      output:'Number', colour:'#c8553d', tooltip:'Rain sensor digital output — 1 when wet.'
+    },
+    {
+      type:'vibration_read', message0:'vibration? pin %1', args0:[PIN()],
+      output:'Number', colour:'#c8553d', tooltip:'SW-420 digital output — 1 when shaking.'
+    },
   ]);
 }
 
@@ -1993,6 +2299,16 @@ function setupBlocklyGenerator(){
   def('if_do',   b => `if (${val(b,'IF','false')}) {\n${stmt(b,'DO')}}\n`);
   def('if_else', b => `if (${val(b,'IF','false')}) {\n${stmt(b,'DO')}} else {\n${stmt(b,'ELSE')}}\n`);
   def('compare_block', b => [`(${val(b,'A','0')} ${b.getFieldValue('OP')} ${val(b,'B','0')})`, 0]);
+  /* actuators */
+  def('servo_write', b => `servoWrite(${pinTok(b.getFieldValue('PIN'))}, ${b.getFieldValue('ANGLE')});\n`);
+  def('oled_print', b => `oledPrint(${val(b,'MSG','""')});\n`);
+  def('oled_clear', () => `oledClear();\n`);
+  /* extra sensors map to standard reads, routed to the wired sensor */
+  def('gas_read_analog',  b => [`analogRead(${pinTok(b.getFieldValue('PIN'))})`, 0]);
+  def('gas_read_digital', b => [`digitalRead(${pinTok(b.getFieldValue('PIN'))})`, 0]);
+  def('rain_read_analog',  b => [`analogRead(${pinTok(b.getFieldValue('PIN'))})`, 0]);
+  def('rain_read_digital', b => [`digitalRead(${pinTok(b.getFieldValue('PIN'))})`, 0]);
+  def('vibration_read', b => [`digitalRead(${pinTok(b.getFieldValue('PIN'))})`, 0]);
   return true;
 }
 
