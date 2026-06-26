@@ -18,8 +18,33 @@
     --bg:#e9f0fb; --panel:#ffffff; --panel2:#f1f6fd; --line:#d3e0f1;
     --text:#16263b; --text2:#4a5d75; --text3:#8195ad;
     --accent:#1f6feb; --accent2:#1559c4; --good:#1f9d4d; --warn:#b5781a; --bad:#d63a31;
-    --canvas1:#dde8f8; --canvas2:#c4d6ef; --dot:#aebfd6;
+    /* white circuit canvas, like the blocks canvas */
+    --canvas1:#ffffff; --canvas2:#eef4fc; --dot:#ccd9ec;
   }
+  /* re-skin every hard-coded dark surface for the light theme */
+  body.light-theme #toolbar{ background:linear-gradient(180deg,#ffffff,#eaf1fb); box-shadow:0 2px 8px rgba(40,70,120,.12); }
+  body.light-theme .brand .chip:after{ background:#e9f0fb; }
+  body.light-theme .tb-btn{ background:linear-gradient(180deg,#ffffff,#eef4fc); color:var(--text); }
+  body.light-theme .tb-btn:hover{ background:linear-gradient(180deg,#eef4fc,#dfe9f7); border-color:#9fb6d6; }
+  body.light-theme .tb-btn.active{ color:var(--accent2); }
+  body.light-theme .dot{ background:#b9c6d8; }
+  body.light-theme .pal-item{ background:linear-gradient(180deg,#ffffff,#f1f6fd); }
+  body.light-theme .pal-item:hover{ border-color:#9fb6d6; box-shadow:0 4px 12px rgba(40,70,120,.14); }
+  body.light-theme .pal-thumb{ background:radial-gradient(circle at 40% 35%,#f5f9ff,#e1eaf7); border-color:#d3e0f1; }
+  body.light-theme #hint{ background:rgba(255,255,255,.85); color:var(--text2); }
+  body.light-theme .pin:hover{ stroke:#1f6feb; fill:rgba(31,111,235,.2); }
+  body.light-theme #code-panel{ background:#f4f7fc; }
+  body.light-theme #code-head{ background:linear-gradient(180deg,#ffffff,#eaf1fb); }
+  body.light-theme #gutter{ background:#eef4fc; color:#9bb0c8; }
+  body.light-theme #highlight{ color:#1b2735; }
+  body.light-theme #code{ caret-color:#1b2735; }
+  body.light-theme .c-kw{color:#0b62d6;} body.light-theme .c-str{color:#117a2e;}
+  body.light-theme .c-com{color:#7a8aa0;} body.light-theme .c-num{color:#b35900;}
+  body.light-theme .c-pre{color:#7a3fb5;} body.light-theme .c-fn{color:#9a6a1a;}
+  body.light-theme #blockly-div{ background:#f4f7fc; }
+  body.light-theme .conn-table td{ border-bottom:1px solid #e4ebf5; }
+  body.light-theme .conn-table tr:hover td{ background:rgba(31,111,235,.06); }
+  body.light-theme .wire-dot{ border-color:rgba(40,70,120,.25); }
   *{box-sizing:border-box; margin:0; padding:0;}
   html,body{height:100%;}
   body{
@@ -296,7 +321,7 @@ function sharedDefs(){
       <feGaussianBlur stdDeviation="4"/>
     </filter>
     <pattern id="dotgrid" width="22" height="22" patternUnits="userSpaceOnUse">
-      <circle cx="1.4" cy="1.4" r="1.4" fill="${typeof themeLight!=='undefined'&&themeLight?'#aebfd6':'#16202c'}"/>
+      <circle cx="1.4" cy="1.4" r="1.4" fill="${typeof themeLight!=='undefined'&&themeLight?'#ccd9ec':'#16202c'}"/>
     </pattern>
     <linearGradient id="lead" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#f4f6f8"/><stop offset="22%" stop-color="#c9d0d8"/>
@@ -648,6 +673,89 @@ const BUZZER = ()=>({
     ${glare(19,17,5,4,0.45)}</svg>`;}
 });
 
+/* ---------- Flame sensor module (KY-026 style) ---------- */
+const FLAME_SENSOR = ()=>({
+  name:'Flame Sensor', sub:'IR flame', w:96, h:54,
+  pins:[{name:'AO',x:30,y:52,kind:'analog'},{name:'DO',x:44,y:52,kind:'gpio'},
+        {name:'GND',x:58,y:52,kind:'gnd'},{name:'VCC',x:72,y:52,kind:'pwr'}],
+  body(inst){
+    const hot = inst.flameNear;
+    let pads='';
+    this.pins.forEach(p=>{ pads+=`<rect x="${p.x-3.5}" y="42" width="7" height="9" rx="1" fill="#0c2a14"/>
+      <circle cx="${p.x}" cy="48" r="3.2" fill="url(#gold)"/><circle cx="${p.x}" cy="48" r="1.2" fill="#3a2c08"/>
+      <text x="${p.x}" y="41" font-size="4.4" fill="#dce8ff" text-anchor="middle" font-family="monospace">${p.name}</text>`; });
+    return `
+    <g filter="url(#fDrop)"><rect x="2" y="2" width="92" height="44" rx="4" fill="url(#bluePcb)" stroke="#0a3a6a" stroke-width="1"/></g>
+    <rect x="2" y="2" width="92" height="3" rx="2" fill="#fff" opacity="0.12"/>
+    <!-- IR receiver dome (black) -->
+    <g filter="url(#fDrop)"><ellipse cx="18" cy="22" rx="11" ry="13" fill="#16181c" stroke="#000" stroke-width="1"/></g>
+    <ellipse cx="15" cy="17" rx="3" ry="4" fill="#3a3f47" opacity="0.7"/>
+    ${hot?`<ellipse cx="18" cy="22" rx="13" ry="15" fill="#ff7a1a" opacity="0.55" filter="url(#fGlow)"/>`:''}
+    <!-- trim pot -->
+    <circle cx="50" cy="16" r="7" fill="#1c5fa8"/><rect x="46" y="14" width="8" height="2.4" fill="#dfe6ee"/>
+    <!-- comparator IC -->
+    <rect x="60" y="10" width="22" height="13" rx="1" fill="url(#icBody)"/>
+    <text x="71" y="19.5" font-size="4.6" fill="#9aa0a8" text-anchor="middle" font-family="monospace">LM393</text>
+    <!-- power / signal LEDs -->
+    <circle cx="44" cy="30" r="2.4" fill="#e8412f"/>
+    <circle cx="54" cy="30" r="2.4" fill="${hot?'#36ff7e':'#0c3a1c'}"/>
+    <text x="30" y="40" font-size="5" fill="#fff" font-family="Arial" font-weight="bold">FLAME</text>
+    ${pads}`;
+  },
+  thumb(){return `<svg width="50" height="28" viewBox="0 0 96 54"><defs>
+    <linearGradient id="fls-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2b7fd6"/><stop offset="100%" stop-color="#0e4a85"/></linearGradient></defs>
+    <rect x="2" y="2" width="92" height="44" rx="4" fill="url(#fls-t)"/>
+    <ellipse cx="18" cy="22" rx="11" ry="13" fill="#16181c"/>
+    <rect x="60" y="10" width="22" height="13" rx="1" fill="#1a1c1f"/>
+    <circle cx="50" cy="16" r="7" fill="#1c5fa8"/>
+    <text x="30" y="40" font-size="6" fill="#fff" font-weight="bold">FLAME</text></svg>`;}
+});
+
+/* ---------- Stimuli (draggable test objects, no electrical pins) ---------- */
+const OBSTACLE = ()=>({
+  name:'Obstacle', sub:'Drag near ultrasonic', w:58, h:58, stimulus:'obstacle', pins:[],
+  body(inst){
+    return `
+    <defs><linearGradient id="obs-${inst.id}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#caa46a"/><stop offset="45%" stop-color="#a9824a"/><stop offset="100%" stop-color="#6e5026"/></linearGradient></defs>
+    <g filter="url(#fDrop)">
+      <polygon points="10,16 48,16 56,8 18,8" fill="#d9b984"/>
+      <polygon points="48,16 48,52 56,44 56,8" fill="#7a5c30"/>
+      <rect x="10" y="16" width="38" height="36" rx="2" fill="url(#obs-${inst.id})" stroke="#5b431f" stroke-width="1"/>
+    </g>
+    <rect x="14" y="22" width="30" height="2" fill="#5b431f" opacity="0.4"/>
+    <rect x="14" y="40" width="30" height="2" fill="#5b431f" opacity="0.4"/>
+    ${glare(18,20,5,3,0.35)}
+    <text x="29" y="58" font-size="6" fill="#9aa7b8" text-anchor="middle" font-family="Arial">wall</text>`;
+  },
+  thumb(){return `<svg width="44" height="44" viewBox="0 0 58 58">
+    <polygon points="10,16 48,16 56,8 18,8" fill="#d9b984"/>
+    <polygon points="48,16 48,52 56,44 56,8" fill="#7a5c30"/>
+    <rect x="10" y="16" width="38" height="36" rx="2" fill="#a9824a" stroke="#5b431f"/></svg>`;}
+});
+const FLAME_OBJ = ()=>({
+  name:'Flame', sub:'Drag near flame sensor', w:42, h:60, stimulus:'flame', pins:[],
+  body(inst){
+    return `
+    <defs>
+      <radialGradient id="fl-${inst.id}" cx="50%" cy="65%" r="60%">
+        <stop offset="0%" stop-color="#fff6cf"/><stop offset="35%" stop-color="#ffd24a"/>
+        <stop offset="70%" stop-color="#ff7a1a"/><stop offset="100%" stop-color="#e03b10"/></radialGradient>
+      <radialGradient id="flc-${inst.id}" cx="50%" cy="60%" r="55%">
+        <stop offset="0%" stop-color="#fff3e0"/><stop offset="60%" stop-color="#ffd24a"/><stop offset="100%" stop-color="#ff9b2f" stop-opacity="0"/></radialGradient>
+    </defs>
+    <ellipse cx="21" cy="30" rx="20" ry="26" fill="#ff7a1a" opacity="0.3" filter="url(#fGlow)"/>
+    <path d="M21,6 C33,20 36,30 30,42 C40,38 36,18 36,18 C40,30 38,48 21,54 C4,48 2,30 6,18 C6,18 2,38 12,42 C6,30 9,20 21,6 Z" fill="url(#fl-${inst.id})">
+      <animate attributeName="opacity" values="0.92;1;0.9" dur="0.5s" repeatCount="indefinite"/>
+    </path>
+    <path d="M21,20 C28,30 28,38 21,46 C14,38 14,30 21,20 Z" fill="url(#flc-${inst.id})"/>
+    <ellipse cx="21" cy="40" rx="6" ry="9" fill="#3a6df0" opacity="0.5"/>`;
+  },
+  thumb(){return `<svg width="34" height="46" viewBox="0 0 42 60"><defs>
+    <radialGradient id="fl-t" cx="50%" cy="65%" r="60%"><stop offset="0%" stop-color="#fff6cf"/><stop offset="70%" stop-color="#ff7a1a"/><stop offset="100%" stop-color="#e03b10"/></radialGradient></defs>
+    <path d="M21,6 C33,20 36,30 30,42 C40,38 36,18 36,18 C40,30 38,48 21,54 C4,48 2,30 6,18 C6,18 2,38 12,42 C6,30 9,20 21,6 Z" fill="url(#fl-t)"/></svg>`;}
+});
+
 /* ---------- ESP32 dev board ---------- */
 const ESP_PINS_L = ['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'];
 const ESP_PINS_R = ['D23','D22','TX0','RX0','D21','GND','D19','D18','D5','TX2','RX2','D4','D0','D2','D15'];
@@ -662,6 +770,17 @@ const ESP_GPIO = {
   D2:{gpio:2,kind:'gpio'},D15:{gpio:15,kind:'gpio'},
 };
 const ESP_W=152, ESP_TOP=34, ESP_PITCH=21.4;
+/* Blockly pin dropdown options — real ESP32 silk names as labels,
+   GPIO number (or label) as the value so the simulator/Arduino map correctly. */
+const PIN_OPTIONS = (()=>{
+  const seen=new Set(), out=[];
+  ESP_PINS_L.concat(ESP_PINS_R).forEach(lab=>{
+    if(seen.has(lab)) return; seen.add(lab);
+    const g=ESP_GPIO[lab];
+    out.push([lab, g && g.gpio!=null ? String(g.gpio) : lab]);
+  });
+  return out;
+})();
 const ESP32 = ()=>{
   const pins=[];
   ESP_PINS_L.forEach((lab,i)=>pins.push({name:lab+'_L',label:lab,x:12,y:ESP_TOP+i*ESP_PITCH,kind:ESP_GPIO[lab].kind,gpio:ESP_GPIO[lab].gpio}));
@@ -744,10 +863,11 @@ function tinyLed(x,y,col,on){ return `
 const REGISTRY = {
   'led-red':()=>LED('red'), 'led-green':()=>LED('green'), 'led-blue':()=>LED('blue'),
   'res-220':()=>RESISTOR('220'), 'res-1k':()=>RESISTOR('1k'), 'res-10k':()=>RESISTOR('10k'),
-  'hcsr04':HCSR04, 'dht11':DHT11, 'button':BUTTON, 'ldr':LDR, 'pot':POT, 'buzzer':BUZZER, 'esp32':ESP32,
+  'hcsr04':HCSR04, 'dht11':DHT11, 'button':BUTTON, 'ldr':LDR, 'pot':POT, 'buzzer':BUZZER,
+  'flame-sensor':FLAME_SENSOR, 'obstacle':OBSTACLE, 'flame':FLAME_OBJ, 'esp32':ESP32,
 };
 const PALETTE_ORDER = ['esp32','led-red','led-green','led-blue','res-220','res-1k','res-10k',
-  'pot','button','ldr','buzzer','dht11','hcsr04'];
+  'pot','button','ldr','buzzer','dht11','hcsr04','flame-sensor','obstacle','flame'];
 
 /* ============================================================================
    STATE
@@ -898,8 +1018,9 @@ function renderWire(w){
   }
 
   return `<g data-wire-id="${w.id}" style="cursor:pointer;">
-    ${sel?`<path d="${path}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.35"/>`:''}
+    ${sel?`<path d="${path}" fill="none" stroke="${themeLight?'#1f6feb':'#fff'}" stroke-width="7" stroke-linecap="round" opacity="0.35"/>`:''}
     <path d="${path}" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round" opacity="0.001"/>
+    ${themeLight?`<path d="${path}" fill="none" stroke="#5d6b7e" stroke-width="5" stroke-linecap="round" opacity="0.9"/>`:''}
     <path d="${path}" fill="none" stroke="${w.color}" stroke-width="3.4" stroke-linecap="round" filter="url(#fWire)"/>
     <path d="${path}" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.22"/>
     <circle cx="${a.x}" cy="${a.y}" r="3.2" fill="${w.color}" stroke="#000" stroke-opacity="0.4"/>
@@ -1014,7 +1135,9 @@ function moveDrag(e){
   const c=comps.find(x=>x.id===drag.compId); if(!c) return;
   const rect=svg.getBoundingClientRect();
   c.x=Math.round(e.clientX-rect.left-drag.ox); c.y=Math.round(e.clientY-rect.top-drag.oy);
-  drag.moved=true; render();
+  drag.moved=true;
+  if(simRunning){ updateLeds(); updateReadouts(); }   /* live sensor response while dragging stimuli */
+  else render();
 }
 function potDrag(e){
   const c=comps.find(x=>x.id===drag.potId); if(!c) return;
@@ -1148,6 +1271,7 @@ function updateLeds(){
   comps.forEach(c=>{
     if(c.type.startsWith('led-')) c.lit = simRunning && netIsHigh(net,c.id+':A');
     if(c.type==='buzzer')        c.buzzing = simRunning && netIsHigh(net,c.id+':+');
+    if(c.type==='flame-sensor')  c.flameNear = simRunning && flameDist(c)<=FLAME_RANGE;
   });
   render();
 }
@@ -1155,21 +1279,17 @@ function updateLeds(){
 /* ============================================================================
    ARDUINO INTERPRETER (lightweight subset)
    ========================================================================== */
-let vmTimer=null, vmVars={}, loopStmts=[], loopIdx=0;
-function parseSketch(src){
-  let code=src.replace(/\/\/[^\n]*/g,'').replace(/\/\*[\s\S]*?\*\//g,'');
+/* ---- code → bodies (handles comments + #define) ---- */
+function stripComments(src){ return src.replace(/\/\/[^\n]*/g,'').replace(/\/\*[\s\S]*?\*\//g,''); }
+function applyDefines(code){
   const defs={};
   code.replace(/#define\s+(\w+)\s+([^\n]+)/g,(m,k,v)=>{ defs[k]=v.trim(); return ''; });
   code=code.replace(/#define\s+\w+\s+[^\n]+/g,'');
-  // substitute defines, but never inside string/char literals
-  const keys=Object.keys(defs);
-  if(keys.length){
-    code=code.replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|([A-Za-z_]\w*)/g,(m,str,word)=>{
-      if(str) return str;
-      return defs[word]!==undefined?defs[word]:word;
-    });
+  if(Object.keys(defs).length){               // substitute, but never inside string/char literals
+    code=code.replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|([A-Za-z_]\w*)/g,(m,str,word)=>
+      str?str:(defs[word]!==undefined?defs[word]:word));
   }
-  return {setup:statements(extractBody(code,'setup')), loop:statements(extractBody(code,'loop'))};
+  return code;
 }
 function extractBody(code,fn){
   const i=code.indexOf('void '+fn); if(i<0) return '';
@@ -1177,45 +1297,151 @@ function extractBody(code,fn){
   for(let j=b;j<code.length;j++){ if(code[j]==='{')depth++; else if(code[j]==='}'){depth--; if(depth===0)return code.slice(b+1,j);} }
   return '';
 }
-function statements(body){
-  return body.replace(/[{}]/g,' ').split(';').map(s=>s.trim())
-    .filter(s=>s && !/^(for|while|if|else|switch|case)\b/.test(s));
+function statements(body){ return body.replace(/[{}]/g,' ').split(';').map(s=>s.trim()).filter(Boolean); }
+function parseSketch(src){
+  const code=applyDefines(stripComments(src));
+  return {setup:statements(extractBody(code,'setup')), loop:statements(extractBody(code,'loop'))};
 }
-function vmEval(expr){
-  expr=String(expr).trim()
-    .replace(/\bHIGH\b/g,'1').replace(/\bLOW\b/g,'0').replace(/\btrue\b/g,'1').replace(/\bfalse\b/g,'0')
-    .replace(/\bINPUT_PULLUP\b/g,'2').replace(/\bINPUT\b/g,'0').replace(/\bOUTPUT\b/g,'1');
-  expr=expr.replace(/\b[A-Za-z_]\w*\b/g,(m)=> vmVars[m]!==undefined?vmVars[m]:m);
-  if(/^[-0-9+*/().\s]+$/.test(expr)){ try{ return Function('return ('+expr+')')(); }catch(e){ return 0; } }
-  const n=parseFloat(expr); return isNaN(n)?0:n;
+
+/* ============================================================================
+   ARDUINO RUNTIME — transpile the C++ subset to async JS and run it.
+   Handles digitalWrite/Read, analogWrite/Read, Serial, delay, pinMode, if/else,
+   for/while, comparisons, variables, and sensor helpers readDistance(),
+   flameDetected(), flameLevel(). The text editor and the Blockly-generated
+   code both flow through here unchanged.
+   ========================================================================== */
+let progStop=true, progTimers=[], progStart=0, sensorTimer=null;
+
+function cppToJs(body){
+  let b=body
+    .replace(/\bSerial\.println\s*\(/g,'_println(')
+    .replace(/\bSerial\.print\s*\(/g,'_print(')
+    .replace(/\bSerial\.begin\s*\(/g,'_noop(')
+    .replace(/\bpinMode\s*\(/g,'_noop(')
+    .replace(/\bdigitalWrite\s*\(/g,'_dw(')
+    .replace(/\banalogWrite\s*\(/g,'_aw(')
+    .replace(/\bdigitalRead\s*\(/g,'_dr(')
+    .replace(/\banalogRead\s*\(/g,'_ar(')
+    .replace(/\breadDistance\s*\(/g,'_dist(')
+    .replace(/\bflameDetected\s*\(/g,'_flameD(')
+    .replace(/\bflameLevel\s*\(/g,'_flameA(')
+    .replace(/\bmillis\s*\(/g,'_millis(')
+    .replace(/\bdelay\s*\(/g,'await _delay(');
+  // C/C++ type declarations → JS let
+  b=b.replace(/\b(?:unsigned\s+)?(?:int|long|float|double|bool|boolean|byte|char|word|String|uint8_t|uint16_t|uint32_t|size_t)\b(\s+[A-Za-z_])/g,' let$1');
+  b=b.replace(/\bconst\s+let\b/g,'const');
+  return b;
 }
-function execStmt(s){
-  let m;
-  if((m=s.match(/digitalWrite\s*\(\s*([^,]+),\s*(.+)\)/))){
-    espState[vmEval(m[1])]=vmEval(m[2])?1:0; updateLeds(); return; }
-  if((m=s.match(/analogWrite\s*\(\s*([^,]+),\s*(.+)\)/))){
-    espState[vmEval(m[1])]=vmEval(m[2])>0?1:0; updateLeds(); return; }
-  if(s.match(/Serial\.println\s*\(/)){ serialPrint(serialArg(s.replace(/.*Serial\.println\s*\(([\s\S]*)\)\s*$/,'$1'))+'\n'); return; }
-  if(s.match(/Serial\.print\s*\(/)){ serialPrint(serialArg(s.replace(/.*Serial\.print\s*\(([\s\S]*)\)\s*$/,'$1'))); return; }
-  if(s.match(/Serial\.begin|pinMode/)) return;
-  if((m=s.match(/^(?:int|long|float|double|byte|bool|boolean|unsigned int|const int)?\s*([A-Za-z_]\w*)\s*=\s*(.+)$/))){
-    let rhs=m[2].replace(/analogRead\s*\(([^)]*)\)/g,(mm,pin)=>readAnalog(vmEval(pin)))
-                .replace(/digitalRead\s*\(([^)]*)\)/g,()=>'0');
-    vmVars[m[1]]=vmEval(rhs); return; }
+function buildRunner(setupBody, loopBody){
+  const js = `
+    "use strict";
+    const {_dw,_aw,_dr,_ar,_delay,_println,_print,_noop,_dist,_flameD,_flameA,_millis,_stopped,_err,_gap,_setTimer}=api;
+    const HIGH=1,LOW=0,INPUT=0,OUTPUT=1,INPUT_PULLUP=2,LED_BUILTIN=2;
+    return (async function(){
+      async function setup(){ ${cppToJs(setupBody)} }
+      async function loop(){ ${cppToJs(loopBody)} }
+      try{ await setup(); }catch(e){ _err('setup',e); return; }
+      (function step(){
+        if(_stopped()) return;
+        (async function(){
+          try{ await loop(); }catch(e){ _err('loop',e); return; }
+          if(!_stopped()) _setTimer(setTimeout(step,_gap));
+        })();
+      })();
+    })();
+  `;
+  return new Function('api', js);
 }
-function serialArg(a){
-  a=a.trim();
-  const sm=a.match(/^"((?:\\.|[^"\\])*)"$/);
-  if(sm) return sm[1].replace(/\\n/g,'\n').replace(/\\t/g,'\t');
-  a=a.replace(/analogRead\s*\(([^)]*)\)/g,(mm,pin)=>readAnalog(vmEval(pin)));
-  return String(vmEval(a));
+
+/* ---- IO + sensor API exposed to the runtime ---- */
+function normPin(p){
+  if(typeof p==='number') return p;
+  const s=String(p).trim();
+  if(/^-?\d+$/.test(s)) return Number(s);
+  const g=ESP_GPIO[s]; return g && g.gpio!=null ? g.gpio : s;
 }
-function readAnalog(pin){
-  const net=buildNets(); let v=0;
-  comps.forEach(c=>{ if(c.type!=='pot')return;
-    const wroot=net.find(c.id+':W');
-    comps.forEach(e=>{ if(e.type!=='esp32')return;
-      e.def.pins.forEach(p=>{ if(p.gpio===pin && net.find(e.id+':'+p.name)===wroot) v=c.val; }); });
+function fmtVal(x){
+  if(typeof x==='number') return Number.isInteger(x)?String(x):String(Math.round(x*100)/100);
+  return String(x);
+}
+const SIM_API = {
+  _dw:(p,v)=>{ espState[normPin(p)]=v?1:0; updateLeds(); },
+  _aw:(p,v)=>{ espState[normPin(p)]=(Number(v)||0)>0?1:0; updateLeds(); },
+  _dr:(p)=> digitalReadValue(normPin(p)),
+  _ar:(p)=> analogReadValue(normPin(p)),
+  _dist:(t)=> ultrasonicDistanceByPin(normPin(t)),
+  _flameD:(p)=> flameDigitalByPin(normPin(p)),
+  _flameA:(p)=> flameAnalogByPin(normPin(p)),
+  _println:(x)=> serialPrint(fmtVal(x)+'\n'),
+  _print:(x)=> serialPrint(fmtVal(x)),
+  _noop:()=>{},
+  _millis:()=> Math.max(0, Math.floor(performance.now()-progStart)),
+  _stopped:()=> progStop,
+  _err:(where,e)=> serialPrint(`<span class="warn">⚠ runtime error in ${where}(): ${String((e&&e.message)||e)}</span>\n`,true),
+  _gap:16,
+  _setTimer:(t)=>{ progTimers.push(t); },
+  _delay:(ms)=> new Promise(res=>{ if(progStop){res();return;} progTimers.push(setTimeout(res, Math.max(0,Math.min(20000,Number(ms)||0)))); }),
+};
+function readAnalog(p){ return analogReadValue(normPin(p)); }  /* back-compat */
+
+/* ---- proximity / stimulus model ---- */
+const PX_PER_CM = 4, FLAME_RANGE = 200;
+function compCenter(c){ return { x:c.x + c.def.w/2, y:c.y + c.def.h/2 }; }
+function nearestStimulus(sensor, kind){
+  const a=compCenter(sensor); let best=Infinity;
+  comps.forEach(o=>{ if(!o.def || o.def.stimulus!==kind) return;
+    const b=compCenter(o), d=Math.hypot(a.x-b.x,a.y-b.y); if(d<best) best=d; });
+  return best;
+}
+function distanceCM(sensor){
+  const px=nearestStimulus(sensor,'obstacle');
+  return isFinite(px)? Math.max(2, Math.min(400, px/PX_PER_CM)) : 400;
+}
+function flameDist(sensor){ return nearestStimulus(sensor,'flame'); }
+function flameLevelOf(sensor){ const d=flameDist(sensor); return (isFinite(d)&&d<=FLAME_RANGE)? Math.round(4095*(1-d/FLAME_RANGE)) : 0; }
+function espNetRoot(net,gpio){
+  let root=null;
+  comps.forEach(c=>{ if(c.type!=='esp32')return;
+    c.def.pins.forEach(p=>{ if(p.gpio===gpio) root=net.find(c.id+':'+p.name); }); });
+  return root;
+}
+function sensorOnNet(net, gpio, type, pinNames){
+  const root=espNetRoot(net,gpio); if(root==null) return null;
+  let found=null;
+  comps.forEach(c=>{ if(c.type!==type)return;
+    pinNames.forEach(pn=>{ if(c.def.pins.find(x=>x.name===pn) && net.find(c.id+':'+pn)===root) found=c; }); });
+  return found;
+}
+function ultrasonicDistanceByPin(gpio){
+  const net=buildNets();
+  let s=sensorOnNet(net,gpio,'hcsr04',['Trig','Echo','VCC','GND']) || comps.find(c=>c.type==='hcsr04');
+  return s? Math.round(distanceCM(s)*10)/10 : 400;
+}
+function flameDigitalByPin(gpio){
+  const net=buildNets();
+  let s=sensorOnNet(net,gpio,'flame-sensor',['DO','AO']) || comps.find(c=>c.type==='flame-sensor');
+  return s ? (flameDist(s)<=FLAME_RANGE ? 1 : 0) : 0;
+}
+function flameAnalogByPin(gpio){
+  const net=buildNets();
+  let s=sensorOnNet(net,gpio,'flame-sensor',['AO','DO']) || comps.find(c=>c.type==='flame-sensor');
+  return s ? flameLevelOf(s) : 0;
+}
+function digitalReadValue(gpio){
+  const net=buildNets(), root=espNetRoot(net,gpio); let v=0;
+  if(root!=null) comps.forEach(c=>{
+    if(c.type==='button'){ ['1a','2a','1b','2b'].forEach(pn=>{ if(net.find(c.id+':'+pn)===root && c.pressed) v=1; }); }
+    if(c.type==='flame-sensor'){ if(net.find(c.id+':DO')===root && flameDist(c)<=FLAME_RANGE) v=1; }
+  });
+  if(!v && espState[gpio]!=null) v=espState[gpio];
+  return v;
+}
+function analogReadValue(gpio){
+  const net=buildNets(), root=espNetRoot(net,gpio); let v=0;
+  if(root!=null) comps.forEach(c=>{
+    if(c.type==='pot' && net.find(c.id+':W')===root) v=c.val;
+    if(c.type==='flame-sensor' && net.find(c.id+':AO')===root) v=flameLevelOf(c);
+    if(c.type==='ldr' && (net.find(c.id+':1')===root || net.find(c.id+':2')===root)) v=2048;
   });
   return v;
 }
@@ -1225,41 +1451,31 @@ function readAnalog(pin){
    ========================================================================== */
 function toggleSim(){ simRunning?stopSim():startSim(); }
 function startSim(){
-  simRunning=true;
+  simRunning=true; progStop=false; progTimers=[]; progStart=performance.now();
   const rb=document.getElementById('run-btn'); rb.textContent='■ Stop'; rb.classList.add('on');
   document.getElementById('sim-dot').classList.add('on');
   document.getElementById('sim-status').textContent='Running';
   for(const k in espState) delete espState[k];
-  vmVars={};
-  const sketch=parseSketch(document.getElementById('code').value);
-  sketch.setup.forEach(execStmt);
-  loopStmts=sketch.loop; loopIdx=0;
-  runVmStep(); startSensors(); updateLeds(); updateReadouts();
+  let err=null, runner=null;
+  try{
+    const code=applyDefines(stripComments(document.getElementById('code').value));
+    runner=buildRunner(extractBody(code,'setup'), extractBody(code,'loop'));
+  }catch(e){ err=e; }
+  if(runner){ try{ runner(SIM_API); }catch(e){ err=e; } }
+  if(err) serialPrint(`<span class="warn">⚠ could not start sketch: ${String(err.message||err)}</span>\n`,true);
+  startSensors(); updateLeds(); updateReadouts();
 }
 function stopSim(){
-  simRunning=false;
+  simRunning=false; progStop=true;
+  progTimers.forEach(clearTimeout); progTimers=[];
   const rb=document.getElementById('run-btn'); rb.textContent='▶ Run'; rb.classList.remove('on');
   document.getElementById('sim-dot').classList.remove('on');
   document.getElementById('sim-status').textContent='Idle';
-  clearTimeout(vmTimer); stopSensors();
+  stopSensors();
   for(const k in espState) delete espState[k];
   updateLeds(); updateReadouts();
 }
-function runVmStep(){
-  if(!simRunning) return;
-  if(loopStmts.length===0){ vmTimer=setTimeout(runVmStep,500); return; }
-  let guard=0;
-  while(loopIdx<loopStmts.length){
-    const s=loopStmts[loopIdx]; loopIdx++;
-    const dm=s.match(/delay\s*\(\s*(.+?)\s*\)/);
-    if(dm){ const ms=Math.max(20,Math.min(5000,vmEval(dm[1]))); vmTimer=setTimeout(runVmStep,ms); return; }
-    execStmt(s);
-    if(++guard>200) break;
-  }
-  loopIdx=0; vmTimer=setTimeout(runVmStep,30);
-}
-/* sensors emit to serial */
-let sensorTimer=null;
+/* periodic sensor reports to the serial monitor (values reflect real stimuli) */
 function startSensors(){
   sensorTimer=setInterval(()=>{
     if(!simRunning) return;
@@ -1269,8 +1485,11 @@ function startSensors(){
         serialPrint(`<span class="dim">[DHT11]</span> Temp: ${t}°C  Humidity: ${h}%\n`,true);
       }
       if(c.type==='hcsr04'){
-        const d=(5+pseudo(c.id+'d')*195).toFixed(1);
-        serialPrint(`<span class="dim">[HC-SR04]</span> Distance: ${d} cm\n`,true);
+        serialPrint(`<span class="dim">[HC-SR04]</span> Distance: ${distanceCM(c).toFixed(1)} cm\n`,true);
+      }
+      if(c.type==='flame-sensor'){
+        const det=flameDist(c)<=FLAME_RANGE;
+        serialPrint(`<span class="dim">[FLAME]</span> ${det?'🔥 FIRE DETECTED':'no fire'} (level ${flameLevelOf(c)})\n`,true);
       }
     });
     updateReadouts();
@@ -1292,6 +1511,11 @@ function updateReadouts(){
   comps.filter(c=>c.type==='pot').forEach((c,i)=>{
     const volt=(c.val/4095*3.3).toFixed(2);
     rows+=`<div class="readout"><span>Pot ${i+1} ADC</span><span class="v">${c.val} (${volt}V)</span></div>`; });
+  comps.filter(c=>c.type==='hcsr04').forEach((c,i)=>{
+    rows+=`<div class="readout"><span>Ultrasonic ${i+1}</span><span class="v">${distanceCM(c).toFixed(1)} cm</span></div>`; });
+  comps.filter(c=>c.type==='flame-sensor').forEach((c,i)=>{
+    const det=flameDist(c)<=FLAME_RANGE;
+    rows+=`<div class="readout"><span>Flame ${i+1}</span><span class="v">${det?'🔥 '+flameLevelOf(c):'none'}</span></div>`; });
   comps.filter(c=>c.type.startsWith('led-')).forEach((c,i)=>{
     rows+=`<div class="readout"><span>LED ${i+1}</span><span class="v">${c.lit?'ON':'off'}</span></div>`; });
   ro.innerHTML=rows;
@@ -1613,74 +1837,162 @@ function applyProject(d){
    ========================================================================== */
 let blocklyMode = false, blocklyWorkspace = null, blocklyGen = null;
 
-const BLOCKLY_TOOLBOX = { kind:'flyoutToolbox', contents:[
-  { kind:'block', type:'setup_loop_wrapper' },
-  { kind:'block', type:'set_digital_pin' },
-  { kind:'block', type:'pin_state' },
-  { kind:'block', type:'delay_block' },
+/* category toolbox — organized for students */
+const BLOCKLY_TOOLBOX = { kind:'categoryToolbox', contents:[
+  { kind:'category', name:'Structure', colour:'#5b7fdb', contents:[
+    { kind:'block', type:'setup_loop_wrapper' },
+    { kind:'block', type:'delay_block' },
+    { kind:'block', type:'repeat_times' },
+    { kind:'block', type:'set_pin_mode' },
+  ]},
+  { kind:'category', name:'Output', colour:'#3f9e57', contents:[
+    { kind:'block', type:'set_digital_pin' },
+    { kind:'block', type:'pin_state' },
+    { kind:'block', type:'serial_print' },
+    { kind:'block', type:'say_text' },
+  ]},
+  { kind:'category', name:'Sensors', colour:'#c8553d', contents:[
+    { kind:'block', type:'read_digital_pin' },
+    { kind:'block', type:'read_analog_pin' },
+    { kind:'block', type:'ultrasonic_read' },
+    { kind:'block', type:'flame_read_digital' },
+    { kind:'block', type:'flame_read_analog' },
+  ]},
+  { kind:'category', name:'Logic', colour:'#8a5fd0', contents:[
+    { kind:'block', type:'if_do' },
+    { kind:'block', type:'if_else' },
+    { kind:'block', type:'compare_block' },
+    { kind:'block', type:'logic_boolean' },
+  ]},
+  { kind:'category', name:'Math', colour:'#2d8aa8', contents:[
+    { kind:'block', type:'math_number' },
+    { kind:'block', type:'math_arithmetic' },
+  ]},
 ]};
 
 function defineBlocklyBlocks(){
+  const PIN = () => ({ type:'field_dropdown', name:'PIN', options:PIN_OPTIONS });
   Blockly.defineBlocksWithJsonArray([
     {
       type:'setup_loop_wrapper',
-      message0:'⚙ setup — run once %1 %2',
-      args0:[{type:'input_dummy'},{type:'input_statement',name:'SETUP'}],
-      message1:'🔁 loop — repeat forever %1 %2',
-      args1:[{type:'input_dummy'},{type:'input_statement',name:'LOOP'}],
-      colour:'#5b7fdb', tooltip:'The main structure of an ESP32 program.',
-      helpUrl:''
+      message0:'⚙ setup — run once %1 %2', args0:[{type:'input_dummy'},{type:'input_statement',name:'SETUP'}],
+      message1:'🔁 loop — repeat forever %1 %2', args1:[{type:'input_dummy'},{type:'input_statement',name:'LOOP'}],
+      colour:'#5b7fdb', tooltip:'The main structure of an ESP32 program.'
     },
     {
-      type:'set_digital_pin',
-      message0:'set pin %1 to %2',
-      args0:[
-        {type:'field_dropdown', name:'PIN', options:[
-          ['2','2'],['4','4'],['5','5'],['12','12'],['13','13'],['14','14'],['15','15'],
-          ['18','18'],['19','19'],['21','21'],['22','22'],['23','23'],['25','25'],
-          ['26','26'],['27','27'],['32','32'],['33','33']]},
-        {type:'input_value', name:'STATE', check:'PinState'}
-      ],
-      inputsInline:true, previousStatement:null, nextStatement:null,
-      colour:'#3f9e57', tooltip:'digitalWrite() — turn a pin HIGH or LOW.'
+      type:'delay_block', message0:'wait %1 milliseconds',
+      args0:[{type:'field_number', name:'MS', value:1000, min:0, precision:1}],
+      previousStatement:null, nextStatement:null, colour:'#5b7fdb', tooltip:'delay() — pause the program.'
     },
     {
-      type:'pin_state',
-      message0:'%1',
+      type:'repeat_times', message0:'repeat %1 times %2 %3',
+      args0:[{type:'field_number', name:'TIMES', value:10, min:0, precision:1},
+             {type:'input_dummy'},{type:'input_statement', name:'DO'}],
+      previousStatement:null, nextStatement:null, colour:'#5b7fdb', tooltip:'Repeat the blocks inside a number of times.'
+    },
+    {
+      type:'set_pin_mode', message0:'set pin %1 as %2',
+      args0:[PIN(), {type:'field_dropdown', name:'MODE',
+        options:[['OUTPUT','OUTPUT'],['INPUT','INPUT'],['INPUT_PULLUP','INPUT_PULLUP']]}],
+      inputsInline:true, previousStatement:null, nextStatement:null, colour:'#5b7fdb',
+      tooltip:'pinMode() — set a pin as input or output.'
+    },
+    {
+      type:'set_digital_pin', message0:'set pin %1 to %2',
+      args0:[PIN(), {type:'input_value', name:'STATE', check:'PinState'}],
+      inputsInline:true, previousStatement:null, nextStatement:null, colour:'#3f9e57',
+      tooltip:'digitalWrite() — turn a pin HIGH or LOW.'
+    },
+    {
+      type:'pin_state', message0:'%1',
       args0:[{type:'field_dropdown', name:'STATE', options:[['HIGH ⚡','HIGH'],['LOW ○','LOW']]}],
       output:'PinState', colour:'#d08a2e', tooltip:'A pin level: HIGH (on) or LOW (off).'
     },
     {
-      type:'delay_block',
-      message0:'wait %1 milliseconds',
-      args0:[{type:'field_number', name:'MS', value:1000, min:0, precision:1}],
-      previousStatement:null, nextStatement:null,
-      colour:'#9a5bd0', tooltip:'delay() — pause the program.'
+      type:'serial_print', message0:'print %1 to serial',
+      args0:[{type:'input_value', name:'MSG'}],
+      inputsInline:true, previousStatement:null, nextStatement:null, colour:'#3f9e57',
+      tooltip:'Serial.println() — print a value to the serial monitor.'
+    },
+    {
+      type:'say_text', message0:'text %1',
+      args0:[{type:'field_input', name:'TEXT', text:'Hello'}],
+      output:'String', colour:'#3f9e57', tooltip:'A piece of text.'
+    },
+    {
+      type:'read_digital_pin', message0:'read digital pin %1', args0:[PIN()],
+      output:'Number', colour:'#c8553d', tooltip:'digitalRead() — 1 (HIGH) or 0 (LOW).'
+    },
+    {
+      type:'read_analog_pin', message0:'read analog pin %1', args0:[PIN()],
+      output:'Number', colour:'#c8553d', tooltip:'analogRead() — a value 0–4095.'
+    },
+    {
+      type:'ultrasonic_read', message0:'ultrasonic distance (cm) trig %1 echo %2',
+      args0:[{type:'field_dropdown', name:'TRIG', options:PIN_OPTIONS},
+             {type:'field_dropdown', name:'ECHO', options:PIN_OPTIONS}],
+      inputsInline:true, output:'Number', colour:'#c8553d',
+      tooltip:'Distance in cm to the nearest object in front of the HC-SR04.'
+    },
+    {
+      type:'flame_read_digital', message0:'flame detected? pin %1', args0:[PIN()],
+      output:'Number', colour:'#c8553d', tooltip:'Flame sensor digital output — 1 if fire is near.'
+    },
+    {
+      type:'flame_read_analog', message0:'flame level pin %1', args0:[PIN()],
+      output:'Number', colour:'#c8553d', tooltip:'Flame sensor analog level (0–4095, higher = closer fire).'
+    },
+    {
+      type:'if_do', message0:'if %1 then %2 %3',
+      args0:[{type:'input_value', name:'IF'},{type:'input_dummy'},{type:'input_statement', name:'DO'}],
+      previousStatement:null, nextStatement:null, colour:'#8a5fd0', tooltip:'Run blocks only when the test is true.'
+    },
+    {
+      type:'if_else', message0:'if %1 then %2 %3 else %4',
+      args0:[{type:'input_value', name:'IF'},{type:'input_dummy'},{type:'input_statement', name:'DO'},
+             {type:'input_statement', name:'ELSE'}],
+      previousStatement:null, nextStatement:null, colour:'#8a5fd0', tooltip:'Choose between two sets of blocks.'
+    },
+    {
+      type:'compare_block', message0:'%1 %2 %3',
+      args0:[{type:'input_value', name:'A', check:'Number'},
+             {type:'field_dropdown', name:'OP', options:[['=','=='],['≠','!='],['<','<'],['>','>'],['≤','<='],['≥','>=']]},
+             {type:'input_value', name:'B', check:'Number'}],
+      inputsInline:true, output:'Boolean', colour:'#8a5fd0', tooltip:'Compare two numbers.'
     },
   ]);
 }
 
 function setupBlocklyGenerator(){
-  /* resolve the JavaScript generator across Blockly versions */
   blocklyGen = Blockly.JavaScript
     || (Blockly.javascript && Blockly.javascript.javascriptGenerator);
   if(!blocklyGen) return false;
-  const def = (type, fn) => {
-    if(blocklyGen.forBlock) blocklyGen.forBlock[type] = fn;
-    blocklyGen[type] = fn;
-  };
-  def('pin_state', b => [b.getFieldValue('STATE'), 0]);
+  const G = blocklyGen;
+  const def = (type, fn) => { if(G.forBlock) G.forBlock[type] = fn; G[type] = fn; };
+  const pinTok = v => /^\d+$/.test(String(v)) ? String(v) : `"${v}"`;   /* numeric pins bare, named pins quoted */
+  const val = (b,n,d) => G.valueToCode(b,n,0) || d;
+  const stmt = (b,n) => G.statementToCode(b,n) || '';
+
+  def('setup_loop_wrapper', b =>
+    `void setup() {\n${stmt(b,'SETUP')}}\n\nvoid loop() {\n${stmt(b,'LOOP')}}\n`);
   def('delay_block', b => `delay(${b.getFieldValue('MS')});\n`);
-  def('set_digital_pin', b => {
-    const pin = b.getFieldValue('PIN');
-    let state = blocklyGen.valueToCode(b, 'STATE', 0) || 'HIGH';
-    return `digitalWrite(${pin}, ${state});\n`;
+  def('repeat_times', b => `for (int i = 0; i < ${b.getFieldValue('TIMES')}; i++) {\n${stmt(b,'DO')}}\n`);
+  def('set_pin_mode', b => `pinMode(${pinTok(b.getFieldValue('PIN'))}, ${b.getFieldValue('MODE')});\n`);
+  def('set_digital_pin', b => `digitalWrite(${pinTok(b.getFieldValue('PIN'))}, ${val(b,'STATE','HIGH')});\n`);
+  def('pin_state', b => [b.getFieldValue('STATE'), 0]);
+  def('serial_print', b => `Serial.println(${val(b,'MSG','""')});\n`);
+  def('say_text', b => {
+    const t = String(b.getFieldValue('TEXT')).replace(/\\/g,'\\\\').replace(/"/g,'\\"');
+    return [`"${t}"`, 0];
   });
-  def('setup_loop_wrapper', b => {
-    const setup = blocklyGen.statementToCode(b, 'SETUP') || '';
-    const loop  = blocklyGen.statementToCode(b, 'LOOP')  || '';
-    return `void setup() {\n${setup}}\n\nvoid loop() {\n${loop}}\n`;
-  });
+  def('read_digital_pin', b => [`digitalRead(${pinTok(b.getFieldValue('PIN'))})`, 0]);
+  def('read_analog_pin',  b => [`analogRead(${pinTok(b.getFieldValue('PIN'))})`, 0]);
+  def('ultrasonic_read',  b => [`readDistance(${pinTok(b.getFieldValue('TRIG'))}, ${pinTok(b.getFieldValue('ECHO'))})`, 0]);
+  def('flame_read_digital', b => [`flameDetected(${pinTok(b.getFieldValue('PIN'))})`, 0]);
+  def('flame_read_analog',  b => [`flameLevel(${pinTok(b.getFieldValue('PIN'))})`, 0]);
+  def('if_do',   b => `if (${val(b,'IF','false')}) {\n${stmt(b,'DO')}}\n`);
+  def('if_else', b => `if (${val(b,'IF','false')}) {\n${stmt(b,'DO')}} else {\n${stmt(b,'ELSE')}}\n`);
+  def('compare_block', b => [`(${val(b,'A','0')} ${b.getFieldValue('OP')} ${val(b,'B','0')})`, 0]);
   return true;
 }
 
@@ -1765,12 +2077,13 @@ window.addEventListener('resize', ()=>{ if(blocklyWorkspace && blocklyMode) Bloc
    ========================================================================== */
 function initDemo(){
   resetCode(); buildPalette();
-  addComp('esp32', 120, 50);
-  addComp('led-red', 470, 110);
-  addComp('res-220', 350, 250);
-  addComp('pot', 480, 320);
+  addComp('esp32', 90, 40);
+  addComp('led-red', 430, 70);
+  addComp('res-220', 320, 210);
+  addComp('hcsr04', 380, 300);
+  addComp('obstacle', 560, 310);
   render(); selectComp(null); updateReadouts();
-  serialPrint('<span class="dim">Serial monitor ready @ 115200 baud. Press ⚡ Flash or ▶ Run.</span>\n',true);
+  serialPrint('<span class="dim">Serial monitor ready @ 115200 baud. Drag the wall toward the ultrasonic sensor, then press ▶ Run.</span>\n',true);
 }
 initDemo();
 </script>
